@@ -33,14 +33,6 @@ const QUICK_HA = [
   'Yaya zan shirya idan ruwan sama ya makara?',
   'Taimaka min in bayyana alamun da ke hoton amfanin gona.',
 ];
-const QUICK_FR = [
-  'Diagnostiquer mes cultures 🔬',
-  'Prix du maïs aujourd\'hui',
-  'Meilleur moment pour planter ?',
-  'Météo pour l\'agriculture',
-  'Comment traiter la rouille ?',
-];
-
 // ── Safe ID Generator for non-HTTPS environments ───────────────
 const generateId = () => {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
@@ -90,9 +82,7 @@ const AIProcessingIndicator = ({ lang }: { lang: string }) => {
   const [step, setStep] = useState(0);
   const steps = lang === 'ha'
     ? ['Ana duba tambayarka…', 'Ana shirya amsa…']
-    : lang === 'fr'
-      ? ['Examen de votre question…', 'Préparation de la réponse…']
-      : ['Reviewing your question…', 'Preparing a response…'];
+    : ['Reviewing your question…', 'Preparing a response…'];
 
   useEffect(() => {
     const interval = setInterval(() => setStep(s => (s + 1) % steps.length), 1800);
@@ -176,20 +166,16 @@ const detectMsgLang = (text: string, defaultLang: string) => {
   
   const words = text.toLowerCase().split(/[\s,.;!?]+/);
   const hausaList = ['yana', 'kuma', 'wannan', 'yadda', 'don', 'za', 'ake', 'ne', 'ce', 'ganye', 'cuta', 'ruwa', 'sannu', 'barka', 'cikin', 'amma', 'idan', 'kake', 'yanzu', 'ya', 'ta', 'ba'];
-  const frList = ['le', 'la', 'les', 'des', 'est', 'pour', 'dans', 'sur', 'un', 'une', 'bonjour', 'oui', 'non', 'avec', 'vous', 'nous', 'et', 'en'];
   const enList = ['the', 'is', 'for', 'and', 'to', 'this', 'it', 'you', 'hello', 'what', 'can', 'how', 'do', 'we', 'are', 'in', 'of'];
   
-  let ha = 0, fr = 0, en = 0;
+  let ha = 0, en = 0;
   words.forEach(w => {
     if (hausaList.includes(w)) ha++;
-    if (frList.includes(w)) fr++;
     if (enList.includes(w)) en++;
   });
   
-  if (ha === 0 && fr === 0 && en === 0) return defaultLang;
-  if (ha >= fr && ha >= en) return 'ha';
-  if (fr > ha && fr >= en) return 'fr';
-  return 'en';
+  if (ha === 0 && en === 0) return defaultLang;
+  return ha > en ? 'ha' : 'en';
 };
 
 // ── Message bubble ─────────────────────────────────────────────
@@ -240,7 +226,7 @@ const Bubble = ({ msg, lang }: { msg: Message; lang: string }) => {
       window.speechSynthesis.cancel();
       
       const utterance = new SpeechSynthesisUtterance(textToSpeak);
-      const targetLang = msgLang === 'ha' ? 'ha-NG' : msgLang === 'fr' ? 'fr-FR' : msgLang === 'ar' ? 'ar-SA' : 'en-US';
+      const targetLang = msgLang === 'ha' ? 'ha-NG' : msgLang === 'ar' ? 'ar-SA' : 'en-US';
       utterance.lang = targetLang;
 
       const voices = window.speechSynthesis.getVoices();
@@ -336,7 +322,7 @@ const Bubble = ({ msg, lang }: { msg: Message; lang: string }) => {
       }
     }
 
-    // English/French standard route
+    // English standard route
     const playFallback = () => startBrowserFallback(cleanText);
     if (window.speechSynthesis.getVoices().length === 0) {
       window.speechSynthesis.onvoiceschanged = playFallback;
@@ -425,12 +411,12 @@ const Bubble = ({ msg, lang }: { msg: Message; lang: string }) => {
                   <Volume2 size={13} />
                 )}
                 <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                  {isPlaying ? (msgLang === 'ha' ? 'Tsaya' : msgLang === 'fr' ? 'Arrêter' : 'Stop') : (msgLang === 'ha' ? 'Saurara' : msgLang === 'fr' ? 'Écouter' : 'Listen')}
+                  {isPlaying ? (msgLang === 'ha' ? 'Tsaya' : 'Stop') : (msgLang === 'ha' ? 'Saurara' : 'Listen')}
                 </span>
               </button>
               <span style={{ fontFamily: 'var(--font-body)', fontSize: 10, color: 'var(--slate-500)', fontStyle: 'italic' }}>
                 {msgLang === 'ha' ? '🤖 Muryar AI (Ba lallai ta zama daidai 100% ba)' : 
-                 msgLang === 'fr' ? '🤖 Voix IA (Peut avoir des imperfections)' : 
+                 
                  '🤖 AI Voice (May have imperfections)'}
               </span>
             </div>
@@ -507,7 +493,7 @@ export const AgentChat: React.FC = () => {
           setMessages([{
             id: 'welcome-msg',
             role: 'assistant',
-            content: lang === 'ha' ? 'Barka da zuwa! Ni ne AgroLingo AI. Ta yaya zan iya taimaka maka a gonarka a yau?' : lang === 'fr' ? "Bienvenue ! Je suis AgroLingo AI. Comment puis-je vous aider avec votre ferme aujourd'hui ?" : 'Welcome! I am AgroLingo AI. How can I help you with your farm today?',
+            content: lang === 'ha' ? 'Barka da zuwa! Ni ne AgroLingo AI. Ta yaya zan iya taimaka maka a gonarka a yau?' : 'Welcome! I am AgroLingo AI. How can I help you with your farm today?',
             ts: new Date()
           }]);
         }
@@ -518,12 +504,12 @@ export const AgentChat: React.FC = () => {
 
   // Clear Chat History
   const clearChat = async () => {
-    const confirmClear = window.confirm(lang === 'ha' ? 'Shin ka tabbata kana son goge wannan tattaunawar?' : lang === 'fr' ? 'Êtes-vous sûr de vouloir effacer cet historique ?' : 'Are you sure you want to clear this chat history?');
+    const confirmClear = window.confirm(lang === 'ha' ? 'Shin ka tabbata kana son goge wannan tattaunawar?' : 'Are you sure you want to clear this chat history?');
     if (!confirmClear) return;
     
     setMessages([{
       id: 'welcome-msg', role: 'assistant',
-      content: lang === 'ha' ? 'Barka da zuwa! Ni ne AgroLingo AI. Ta yaya zan iya taimaka maka a gonarka a yau?' : lang === 'fr' ? "Bienvenue ! Je suis AgroLingo AI. Comment puis-je vous aider avec votre ferme aujourd'hui ?" : 'Welcome! I am AgroLingo AI. How can I help you with your farm today?',
+      content: lang === 'ha' ? 'Barka da zuwa! Ni ne AgroLingo AI. Ta yaya zan iya taimaka maka a gonarka a yau?' : 'Welcome! I am AgroLingo AI. How can I help you with your farm today?',
       ts: new Date()
     }]);
 
@@ -541,7 +527,7 @@ export const AgentChat: React.FC = () => {
     const trimmed = text.trim();
     
     // If the user uploads an image without text, we MUST provide a default prompt for the AI to scan it
-    const finalMessage = trimmed || (imgFile ? (lang === 'ha' ? 'Mene ne a cikin wannan hoton? Kuma wace shawara zaka bayar?' : lang === 'fr' ? 'Que contient cette image ? Veuillez fournir des conseils agricoles.' : 'What is in this image? Please provide farming advice.') : '');
+    const finalMessage = trimmed || (imgFile ? (lang === 'ha' ? 'Mene ne a cikin wannan hoton? Kuma wace shawara zaka bayar?' : 'What is in this image? Please provide farming advice.') : '');
     if (!finalMessage && !imgFile) return;
 
     const optimizedImage = imgFile ? await compressImage(imgFile) : undefined;
@@ -649,7 +635,7 @@ export const AgentChat: React.FC = () => {
       console.error('Chat error:', err);
       setMessages(prev => [...prev, {
         id: generateId(), role: 'assistant',
-        content: lang === 'ha' ? 'An sami matsala. Don Allah sake gwadawa.' : lang === 'fr' ? 'Une erreur est survenue. Veuillez réessayer.' : 'An error occurred. Please try again.',
+        content: lang === 'ha' ? 'An sami matsala. Don Allah sake gwadawa.' : 'An error occurred. Please try again.',
         ts: new Date(),
       }]);
     } finally {
@@ -696,7 +682,7 @@ export const AgentChat: React.FC = () => {
       setIsListening(true);
     } catch (err) {
       console.error("Microphone error:", err);
-      alert(lang === 'ha' ? "An hana izinin amfani da makurofon." : lang === 'fr' ? "Accès au microphone refusé." : "Microphone access denied.");
+      alert(lang === 'ha' ? "An hana izinin amfani da makurofon." : "Microphone access denied.");
     }
   };
 
@@ -729,7 +715,7 @@ export const AgentChat: React.FC = () => {
       console.error("Voice processing error:", err);
       setMessages(prev => [...prev, {
         id: generateId(), role: 'assistant',
-        content: lang === 'ha' ? 'Gafara dai, ban ji abin da kake faɗa ba sosai. Don Allah sake gwadawa.' : lang === 'fr' ? "Désolé, je n'ai pas bien entendu. Veuillez réessayer." : 'Sorry, I could not hear that clearly. Please try again.',
+        content: lang === 'ha' ? 'Gafara dai, ban ji abin da kake faɗa ba sosai. Don Allah sake gwadawa.' : 'Sorry, I could not hear that clearly. Please try again.',
         ts: new Date()
       }]);
       setIsTyping(false);
@@ -756,7 +742,7 @@ export const AgentChat: React.FC = () => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(input, previewFile); }
   };
 
-  const quickSuggestions = lang === 'ha' ? QUICK_HA : lang === 'fr' ? QUICK_FR : QUICK_EN;
+  const quickSuggestions = lang === 'ha' ? QUICK_HA : QUICK_EN;
   const isEmpty = messages.length === 0;
 
   return (
@@ -790,7 +776,7 @@ export const AgentChat: React.FC = () => {
           onClick={clearChat}
           className="btn-icon"
           style={{ width: 36, height: 36, background: 'transparent', border: '1px solid var(--border)' }}
-          title={lang === 'ha' ? 'Sake Tattaunawa' : lang === 'fr' ? 'Effacer le chat' : 'Clear Chat'}
+          title={lang === 'ha' ? 'Sake Tattaunawa' : 'Clear Chat'}
         >
           <Trash2 size={16} style={{ color: 'var(--slate-500)' }} />
         </motion.button>
@@ -848,7 +834,7 @@ export const AgentChat: React.FC = () => {
                 color: 'var(--text-primary)',
                 lineHeight: 1,
               }}>
-                {lang === 'ha' ? 'Tambayi Duk Wani Abu' : lang === 'fr' ? "Demandez N'importe Quoi" : 'Ask Anything'}
+                {lang === 'ha' ? 'Tambayi Duk Wani Abu' : 'Ask Anything'}
               </h2>
               <p style={{
                 fontFamily: 'var(--font-body)',
@@ -856,9 +842,8 @@ export const AgentChat: React.FC = () => {
                 lineHeight: 1.6, maxWidth: 240,
               }}>
                 {lang === 'ha'
-                  ? 'Nemo shawara kan amfanin gona, farashin kasuwa, da yanayin sama — a Hausa, Turanci ko Faransanci'
-                  : lang === 'fr' ? 'Obtenez des conseils sur les cultures, les prix et la météo — en Haoussa, Anglais ou Français'
-                  : 'Get expert advice on crops, market prices, and weather — in Hausa, English, or French'}
+                  ? 'Nemo shawara kan amfanin gona, farashin kasuwa, da yanayin sama — a Hausa ko Turanci'
+                  : 'Get expert advice on crops, market prices, and weather — in Hausa or English'}
               </p>
             </div>
 
@@ -1042,7 +1027,7 @@ export const AgentChat: React.FC = () => {
               onChange={onInputChange}
               onKeyDown={onKeyDown}
               rows={1}
-              placeholder={lang === 'ha' ? 'Tambayi AgroLingo AI...' : lang === 'fr' ? 'Demander à AgroLingo AI...' : 'Ask AgroLingo AI...'}
+              placeholder={lang === 'ha' ? 'Tambayi AgroLingo AI...' : 'Ask AgroLingo AI...'}
               style={{
                 flex: 1, background: 'none', border: 'none', outline: 'none',
                 fontFamily: 'var(--font-body)', fontSize: 14,

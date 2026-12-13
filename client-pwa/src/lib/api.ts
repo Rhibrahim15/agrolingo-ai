@@ -71,7 +71,7 @@ export const api = {
         },
         body: JSON.stringify({
           message,
-          lang: ['ha', 'en', 'fr'].includes(payload.lang) ? payload.lang : 'en',
+          lang: ['ha', 'en'].includes(payload.lang) ? payload.lang : 'en',
           history: payload.history?.slice(-10),
           imageUrl: payload.imageUrl,
           base64Image: payload.base64Image,

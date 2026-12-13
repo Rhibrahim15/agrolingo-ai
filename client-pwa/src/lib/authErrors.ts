@@ -1,4 +1,4 @@
-export type SupportedAuthLanguage = 'ha' | 'en' | 'fr';
+export type SupportedAuthLanguage = 'ha' | 'en';
 
 const messages = {
   en: {
@@ -19,16 +19,8 @@ const messages = {
     network: 'Ba a samu haɗin intanet ba. A duba haɗin sannan a sake gwadawa.',
     generic: 'Ba a iya kammala wannan buƙatar ba. Da fatan a sake gwadawa.',
   },
-  fr: {
-    invalidCredentials: 'Adresse e-mail ou mot de passe incorrect.',
-    emailNotConfirmed: 'Veuillez confirmer votre adresse e-mail avant de vous connecter.',
-    alreadyRegistered: 'Un compte existe déjà avec cette adresse e-mail.',
-    weakPassword: 'Utilisez au moins 8 caractères avec une majuscule, une minuscule, un chiffre et un symbole.',
-    rateLimited: 'Trop de tentatives. Patientez un moment puis réessayez.',
-    network: 'Connexion impossible. Vérifiez votre accès Internet et réessayez.',
-    generic: 'Impossible de terminer cette demande. Veuillez réessayer.',
-  },
 } as const;
+
 
 export function friendlyAuthError(rawMessage: unknown, lang: SupportedAuthLanguage = 'en'): string {
   const text = typeof rawMessage === 'string' ? rawMessage.toLowerCase() : '';
