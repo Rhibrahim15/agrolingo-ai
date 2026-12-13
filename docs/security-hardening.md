@@ -6,6 +6,8 @@ For a new project, run `supabase_schema.sql` first and then
 `supabase_security_migration.sql`. For an existing project, take a backup and
 review the migration in a staging project before running it in production.
 
+The migration archives and removes market rows without a source and observation timestamp, preserving them in a table unavailable to browser roles.
+
 The migration:
 - aligns `profiles.location` and `profiles.farm_type` with the frontend;
 - makes the signup trigger create profiles, backfills older accounts, and removes

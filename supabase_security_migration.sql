@@ -181,8 +181,28 @@ CREATE POLICY broadcasts_read_active ON public.broadcasts
 REVOKE INSERT, UPDATE, DELETE ON public.broadcasts FROM anon, authenticated;
 GRANT SELECT ON public.broadcasts TO authenticated;
 
--- Existing illustrative market rows are retained for auditability, but have no provenance.
--- The NOT VALID constraint preserves those rows while requiring provenance on new/updated rows.
+-- Preserve legacy market rows without provenance in a table unavailable to browser roles.
+CREATE TABLE IF NOT EXISTS public.market_intelligence_unverified_archive AS
+SELECT market_row.*, NOW() AS archived_at
+FROM public.market_intelligence AS market_row
+WITH NO DATA;
+
+REVOKE ALL ON public.market_intelligence_unverified_archive FROM PUBLIC, anon, authenticated;
+
+INSERT INTO public.market_intelligence_unverified_archive
+SELECT market_row.*, NOW()
+FROM public.market_intelligence AS market_row
+WHERE market_row.source_name IS NULL
+   OR BTRIM(market_row.source_name) = ''
+   OR market_row.observed_at IS NULL;
+
+DELETE FROM public.market_intelligence
+WHERE source_name IS NULL
+   OR BTRIM(source_name) = ''
+   OR observed_at IS NULL;
+
+-- Legacy unverified rows are preserved in a private archive and removed from the
+-- authenticated market table. The NOT VALID constraint protects any remaining legacy rows.
 
 -- 4. Configure storage buckets and per-user object ownership.
 ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
