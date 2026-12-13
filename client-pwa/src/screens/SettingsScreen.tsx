@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Moon, Sun, Globe, Bell, Lock, Shield, ChevronRight, ChevronLeft, Info, LogOut, Download, Sparkles } from 'lucide-react';
+import { Moon, Sun, Globe, Bell, Lock, Shield, ChevronRight, ChevronLeft, Info, LogOut, Download, Sparkles, type LucideIcon } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import { supabase } from '../lib/supabase';
 import { friendlyAuthError, isStrongPassword } from '../lib/authErrors';
@@ -25,7 +25,16 @@ const SettingGroup = ({ title, children }: { title: string, children: React.Reac
   </div>
 );
 
-const SettingRow = ({ icon: Icon, label, right, onClick, border = true, danger = false }: any) => (
+interface SettingRowProps {
+  icon: LucideIcon;
+  label: string;
+  right?: React.ReactNode;
+  onClick?: React.MouseEventHandler<HTMLDivElement>;
+  border?: boolean;
+  danger?: boolean;
+}
+
+const SettingRow = ({ icon: Icon, label, right, onClick, border = true, danger = false }: SettingRowProps) => (
   <div 
     onClick={onClick} 
     style={{ 

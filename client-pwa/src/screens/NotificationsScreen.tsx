@@ -38,7 +38,7 @@ function timeAgo(iso: string): string {
 // ── Component ─────────────────────────────────────────────────
 export const NotificationsScreen: React.FC = () => {
   const { lang } = useAppStore();
-  const t: any = translations[lang as keyof typeof translations] || translations.en;
+  const t = translations[lang];
 
   const [notifs, setNotifs]     = useState<Notif[]>([]);
   const [loading, setLoading]   = useState(true);

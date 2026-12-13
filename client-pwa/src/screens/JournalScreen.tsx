@@ -38,7 +38,8 @@ function dateLabel(iso: string, today: string, yesterday: string): string {
 // ── Component ─────────────────────────────────────────────────
 export const JournalScreen: React.FC = () => {
   const { lang } = useAppStore();
-  const t: any = translations[lang as keyof typeof translations] || translations.en;
+  const t = translations[lang];
+  const activityLabel = (activity: ActivityType) => t[`activity${activity}`];
 
   const [entries, setEntries]       = useState<JournalEntry[]>([]);
   const [loading, setLoading]       = useState(true);
@@ -123,7 +124,7 @@ export const JournalScreen: React.FC = () => {
               ${entries.map(e => `
                 <tr>
                   <td class="date">${new Date(e.created_at).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' })}</td>
-                  <td><strong>${(t as any)[`activity${e.activity_type}`] ?? e.activity_type}</strong></td>
+                  <td><strong>${activityLabel(e.activity_type)}</strong></td>
                   <td>${e.description}</td>
                 </tr>
               `).join('')}
@@ -226,7 +227,7 @@ export const JournalScreen: React.FC = () => {
                     }}
                   >
                     <span>{c.emoji}</span>
-                    <span>{(t as any)[`activity${a}`] ?? a}</span>
+                    <span>{activityLabel(a)}</span>
                   </button>
                 );
               })}
@@ -336,7 +337,7 @@ export const JournalScreen: React.FC = () => {
                           background: cfg.bg, color: cfg.color,
                           letterSpacing: '0.08em', textTransform: 'uppercase',
                         }}>
-                          {(t as any)[`activity${entry.activity_type}`] ?? entry.activity_type}
+                          {activityLabel(entry.activity_type)}
                         </span>
                         <span style={{
                           fontFamily: 'var(--font-mono)', fontSize: 9,

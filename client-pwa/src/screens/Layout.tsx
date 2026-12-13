@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Globe } from 'lucide-react';
-import { useAppStore } from '../store/useAppStore';
+import { useAppStore, type Screen } from '../store/useAppStore';
 import { supabase } from '../lib/supabase';
 
 // Nav icons as inline SVGs for pixel-perfect control
@@ -61,7 +61,7 @@ const tabs = [
   { id: 'chat',      label: 'AI Chat',  Icon: ChatIcon    },
   { id: 'profile',   label: 'Profile',  Icon: ProfileIcon },
   { id: 'settings',  label: 'Settings', Icon: SettingsIcon},
-];
+] satisfies { id: Screen; label: string; Icon: React.ComponentType<{ active: boolean }> }[];
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -70,11 +70,11 @@ interface LayoutProps {
 export const Layout: React.FC<LayoutProps> = ({ children }) => {
   const { screen, setScreen, lang, setLang, isAgentProcessing, user } = useAppStore();
 
-  const navLabels: Record<string, { ha: string; en: string; fr: string }> = {
-    dashboard: { ha: 'Gida',    en: 'Home',     fr: 'Accueil' },
-    chat:      { ha: 'AI Chat', en: 'AI Chat',  fr: 'Chat IA' },
-    profile:   { ha: 'Asusun',  en: 'Profile',  fr: 'Profil' },
-    settings:  { ha: 'Saituna', en: 'Settings', fr: 'Paramètres' },
+  const navLabels: Record<'dashboard' | 'chat' | 'profile' | 'settings', { ha: string; en: string }> = {
+    dashboard: { ha: 'Gida',    en: 'Home' },
+    chat:      { ha: 'AI Chat', en: 'AI Chat' },
+    profile:   { ha: 'Asusun',  en: 'Profile' },
+    settings:  { ha: 'Saituna', en: 'Settings' },
   };
 
   // Hidden Admin Trigger Logic
@@ -85,7 +85,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
   const handleAdminTap = () => {
     setTapCount((prev) => {
       if (prev + 1 >= 5) {
-        setScreen('admin_dashboard' as any);
+        setScreen('admin_dashboard');
         return 0;
       }
       return prev + 1;
@@ -93,6 +93,13 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
     if (tapTimeoutRef.current) clearTimeout(tapTimeoutRef.current);
     tapTimeoutRef.current = setTimeout(() => setTapCount(0), 2000);
   };
+
+  // Validate realtime inserts before using notification content in browser APIs.
+  function isNotificationInsert(value: unknown): value is { user_id: string; title: string; message: string } {
+    if (typeof value !== 'object' || value === null) return false;
+    const record = value as Record<string, unknown>;
+    return typeof record.user_id === 'string' && typeof record.title === 'string' && typeof record.message === 'string';
+  }
 
   // Listen to Supabase Realtime for new notifications to trigger Native OS Push Notifications
   React.useEffect(() => {
@@ -105,10 +112,10 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
 
     const channel = supabase.channel('realtime-os-notifs')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notification_history', filter: `user_id=eq.${user.id}` }, (payload) => {
-        const notif = payload.new as any;
-        
+        if (!isNotificationInsert(payload.new) || payload.new.user_id !== user.id) return;
+        const notif = payload.new;
         // Avoid duplicate firing of welcome notifications on first load
-        if (notif.title.includes('Welcome') || notif.title.includes('Barka') || notif.title.includes('Bienvenue')) return;
+        if (notif.title.includes('Welcome') || notif.title.includes('Barka')) return;
 
         if ('Notification' in window && Notification.permission === 'granted') {
           navigator.serviceWorker?.ready.then(reg => {
@@ -197,8 +204,8 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
               }}
             >
               {isAgentProcessing
-                ? (lang === 'ha' ? 'Yana Tunani' : lang === 'fr' ? 'En réflexion' : 'Thinking')
-                : (lang === 'ha' ? 'AI Yana Aiki' : lang === 'fr' ? 'En ligne' : 'Online')}
+                ? (lang === 'ha' ? 'Yana Tunani' : 'Thinking')
+                : (lang === 'ha' ? 'AI Yana Aiki' : 'Online')}
             </span>
           </div>
 
@@ -226,7 +233,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
                   initial={{ opacity: 0, width: 0 }} animate={{ opacity: 1, width: 'auto' }} exit={{ opacity: 0, width: 0 }}
                   style={{ display: 'flex', gap: 4, marginLeft: 8, marginRight: 2 }}
                 >
-                  {(['ha', 'en', 'fr'] as const).map(l => (
+                  {(['ha', 'en'] as const).map(l => (
                     <button
                       key={l} onClick={(e) => { e.stopPropagation(); setLang(l); setLangHover(false); }} 
                       style={{ background: lang === l ? 'var(--brand-primary)' : 'transparent', color: lang === l ? 'var(--ink)' : 'var(--text-secondary)', border: 'none', borderRadius: 999, padding: '4px 10px', fontFamily: 'var(--font-mono)', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', cursor: 'pointer' }}
@@ -272,13 +279,13 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
       <nav className="bottom-nav">
         {tabs.map(({ id, Icon }) => {
           const active = screen === id;
-          const label = navLabels[id]?.[lang as 'ha' | 'en' | 'fr'] ?? id;
+          const label = navLabels[id]?.[lang] ?? id;
 
           return (
             <button
               key={id}
               className={`nav-item ${active ? 'active' : ''}`}
-              onClick={() => setScreen(id as any)}
+              onClick={() => setScreen(id)}
               aria-label={label}
             >
               {/* Active bar */}

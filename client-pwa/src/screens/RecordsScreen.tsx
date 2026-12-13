@@ -21,13 +21,13 @@ interface CropRow {
 }
 
 // ── Status config ──────────────────────────────────────────────
-type StatusConfig = { color: string; bg: string; label_en: string; label_ha: string; label_fr: string };
+type StatusConfig = { color: string; bg: string; label_en: string; label_ha: string };
 
 const STATUS_CONFIG: Record<CropStatus, StatusConfig> = {
-  Growing:   { color: '#4ADE80', bg: 'rgba(74,222,128,0.10)',  label_en: 'Growing',   label_ha: 'Yana Girma', label_fr: 'En Croissance' },
-  Harvested: { color: '#F5A623', bg: 'rgba(245,166,35,0.10)', label_en: 'Harvested', label_ha: 'An Girbi',   label_fr: 'Récolté'       },
-  Failed:    { color: '#F87171', bg: 'rgba(248,113,113,0.10)',label_en: 'Failed',    label_ha: 'Ya Kasa',    label_fr: 'Échoué'        },
-  Planned:   { color: '#60A5FA', bg: 'rgba(96,165,250,0.10)', label_en: 'Planned',   label_ha: 'An Shirya',  label_fr: 'Planifié'      },
+  Growing:   { color: '#4ADE80', bg: 'rgba(74,222,128,0.10)',  label_en: 'Growing',   label_ha: 'Yana Girma' },
+  Harvested: { color: '#F5A623', bg: 'rgba(245,166,35,0.10)', label_en: 'Harvested', label_ha: 'An Girbi'       },
+  Failed:    { color: '#F87171', bg: 'rgba(248,113,113,0.10)',label_en: 'Failed',    label_ha: 'Ya Kasa'        },
+  Planned:   { color: '#60A5FA', bg: 'rgba(96,165,250,0.10)', label_en: 'Planned',   label_ha: 'An Shirya'      },
 };
 
 const CROP_EMOJIS: Record<string, string> = {
@@ -79,18 +79,18 @@ const Field = ({ label, children }: { label: string; children: React.ReactNode }
 );
 
 const RAW_CHART_DATA = [
-  { mEn: 'Jan', mHa: 'Jan', mFr: 'Jan', yield: 120 },
-  { mEn: 'Feb', mHa: 'Fab', mFr: 'Fév', yield: 210 },
-  { mEn: 'Mar', mHa: 'Mar', mFr: 'Mar', yield: 180 },
-  { mEn: 'Apr', mHa: 'Afi', mFr: 'Avr', yield: 340 },
-  { mEn: 'May', mHa: 'May', mFr: 'Mai', yield: 450 },
-  { mEn: 'Jun', mHa: 'Yun', mFr: 'Juin', yield: 400 },
+  { mEn: 'Jan', mHa: 'Jan', yield: 120 },
+  { mEn: 'Feb', mHa: 'Fab', yield: 210 },
+  { mEn: 'Mar', mHa: 'Mar', yield: 180 },
+  { mEn: 'Apr', mHa: 'Afi', yield: 340 },
+  { mEn: 'May', mHa: 'May', yield: 450 },
+  { mEn: 'Jun', mHa: 'Yun', yield: 400 },
 ];
 
 // ── Component ─────────────────────────────────────────────────
 export const RecordsScreen: React.FC = () => {
   const { lang } = useAppStore();
-  const t: any = translations[lang as keyof typeof translations] || translations.en;
+  const t = translations[lang];
   const isHa = lang === 'ha';
 
   const [crops, setCrops]         = useState<CropRow[]>([]);
@@ -108,7 +108,7 @@ export const RecordsScreen: React.FC = () => {
   });
 
   const chartData = RAW_CHART_DATA.map(d => ({
-    month: lang === 'ha' ? d.mHa : lang === 'fr' ? d.mFr : d.mEn,
+    month: lang === 'ha' ? d.mHa : d.mEn,
     yield: d.yield
   }));
 
@@ -213,10 +213,10 @@ export const RecordsScreen: React.FC = () => {
       {/* ── Stats strip ── */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 8, padding: '16px' }}>
         {[
-          { label: lang === 'ha' ? 'Duka' : lang === 'fr' ? 'Total' : 'Total', value: stats.total, color: 'var(--text-secondary)' },
-          { label: lang === 'ha' ? 'Girma' : lang === 'fr' ? 'En Cours' : 'Growing', value: stats.growing, color: '#4ADE80' },
-          { label: lang === 'ha' ? 'Girbi' : lang === 'fr' ? 'Récoltés' : 'Harvested', value: stats.harvested, color: 'var(--gold)' },
-          { label: lang === 'ha' ? 'Fili' : lang === 'fr' ? 'Hectares' : 'Hectares', value: `${stats.totalHa.toFixed(1)}ha`, color: '#60A5FA' },
+          { label: lang === 'ha' ? 'Duka' : 'Total', value: stats.total, color: 'var(--text-secondary)' },
+          { label: lang === 'ha' ? 'Girma' : 'Growing', value: stats.growing, color: '#4ADE80' },
+          { label: lang === 'ha' ? 'Girbi' : 'Harvested', value: stats.harvested, color: 'var(--gold)' },
+          { label: lang === 'ha' ? 'Fili' : 'Hectares', value: `${stats.totalHa.toFixed(1)}ha`, color: '#60A5FA' },
         ].map((s, i) => (
           <div key={i} style={{
             background: 'var(--surface-1)', borderRadius: 'var(--r-lg)',
@@ -251,7 +251,7 @@ export const RecordsScreen: React.FC = () => {
 
         <div style={{ position: 'relative', zIndex: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: 10, fontWeight: 700, color: 'var(--slate-500)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
-            {lang === 'ha' ? 'Kiyasin Girbi (Tons)' : lang === 'fr' ? 'Projections de Récolte' : 'Harvest Projections (Tons)'}
+            {lang === 'ha' ? 'Kiyasin Girbi (Tons)' : 'Harvest Projections (Tons)'}
           </h3>
           <span className="chip chip-green" style={{ background: 'var(--brand-primary)', color: 'var(--ink)' }}>2026</span>
         </div>
@@ -348,7 +348,7 @@ export const RecordsScreen: React.FC = () => {
                         letterSpacing: '0.06em',
                       }}
                     >
-                      {lang === 'ha' ? cfg.label_ha : lang === 'fr' ? cfg.label_fr : cfg.label_en}
+                      {lang === 'ha' ? cfg.label_ha : cfg.label_en}
                     </button>
                   );
                 })}
@@ -431,7 +431,7 @@ export const RecordsScreen: React.FC = () => {
                         padding: '3px 8px', borderRadius: 999,
                         background: cfg.bg, color: cfg.color, letterSpacing: '0.08em', textTransform: 'uppercase',
                       }}>
-                        {lang === 'ha' ? cfg.label_ha : lang === 'fr' ? cfg.label_fr : cfg.label_en}
+                        {lang === 'ha' ? cfg.label_ha : cfg.label_en}
                       </span>
                     </div>
                     <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>

@@ -16,12 +16,12 @@ interface MarketItem {
 }
 
 const rawChartData = [
-  { dayEn: 'Mon', dayHa: 'Lit', dayFr: 'Lun', price: 38000 },
-  { dayEn: 'Tue', dayHa: 'Tal', dayFr: 'Mar', price: 39500 },
-  { dayEn: 'Wed', dayHa: 'Lar', dayFr: 'Mer', price: 38800 },
-  { dayEn: 'Thu', dayHa: 'Alh', dayFr: 'Jeu', price: 41000 },
-  { dayEn: 'Fri', dayHa: 'Jum', dayFr: 'Ven', price: 43500 },
-  { dayEn: 'Sat', dayHa: 'Asb', dayFr: 'Sam', price: 45000 },
+  { dayEn: 'Mon', dayHa: 'Lit', price: 38000 },
+  { dayEn: 'Tue', dayHa: 'Tal', price: 39500 },
+  { dayEn: 'Wed', dayHa: 'Lar', price: 38800 },
+  { dayEn: 'Thu', dayHa: 'Alh', price: 41000 },
+  { dayEn: 'Fri', dayHa: 'Jum', price: 43500 },
+  { dayEn: 'Sat', dayHa: 'Asb', price: 45000 },
 ];
 
 const TrendIcon = ({ trend }: { trend: 'up' | 'down' | 'stable' }) => {
@@ -30,24 +30,24 @@ const TrendIcon = ({ trend }: { trend: 'up' | 'down' | 'stable' }) => {
   return <Minus size={14} style={{ color: 'var(--slate-400)' }} />;
 };
 
-const translateCrop = (name: string, lang: 'ha' | 'en' | 'fr') => {
+const translateCrop = (name: string, lang: 'ha' | 'en') => {
   if (lang === 'en') return name;
 
   const map: Record<string, string> = {
-    'Maize':     lang === 'ha' ? 'Masara'   : 'Maïs',
-    'Millet':    lang === 'ha' ? 'Gero'     : 'Millet',
-    'Sorghum':   lang === 'ha' ? 'Dawa'     : 'Sorgho',
-    'Cowpea':    lang === 'ha' ? 'Wake'     : 'Niébé',
-    'Rice':      lang === 'ha' ? 'Shinkafa' : 'Riz',
-    'Groundnut': lang === 'ha' ? 'Gyada'    : 'Arachide',
-    'Tomato':    lang === 'ha' ? 'Tumatir'  : 'Tomate',
-    'Wheat':     lang === 'ha' ? 'Alkama'   : 'Blé',
-    'Sesame':    lang === 'ha' ? 'Ridi'     : 'Sésame',
+    'Maize': 'Masara',
+    'Millet': 'Gero',
+    'Sorghum': 'Dawa',
+    'Cowpea': 'Wake',
+    'Rice': 'Shinkafa',
+    'Groundnut': 'Gyada',
+    'Tomato': 'Tumatir',
+    'Wheat': 'Alkama',
+    'Sesame': 'Ridi',
   };
   return map[name] || name;
 };
 
-const translateInsight = (text: string | undefined, lang: 'ha' | 'en' | 'fr') => {
+const translateInsight = (text: string | undefined, lang: 'ha' | 'en') => {
   if (!text || lang === 'en') return text;
 
   const haMap: Record<string, string> = {
@@ -61,25 +61,14 @@ const translateInsight = (text: string | undefined, lang: 'ha' | 'en' | 'fr') =>
     'Export demand driving prices up. Sell within 2 weeks for best return.': 'Bukatar kasashen waje na sa farashi tashi. Sayar a cikin mako 2 don riba mafi kyau.'
   };
 
-  const frMap: Record<string, string> = {
-    'Prices rising in Dambatta. Wait 3 days to sell for ~10% higher return.': 'Les prix augmentent à Dambatta. Attendez 3 jours pour vendre pour ~10% de plus.',
-    'Price stable. Dutse market offers best rates for bulk sellers.': 'Prix stable. Le marché de Dutse offre les meilleurs tarifs pour les grossistes.',
-    'Steady increase this month. Hold for another week to maximise returns.': 'Augmentation constante ce mois-ci. Gardez encore une semaine pour maximiser les profits.',
-    'Strong demand in Kano. Good time to sell now before demand eases.': 'Forte demande à Kano. Bon moment pour vendre maintenant.',
-    'Price dipping slightly. Hold stock 1-2 weeks — recovery expected.': 'Le prix baisse légèrement. Gardez le stock 1-2 semaines.',
-    'Seasonal glut. Consider processing or cold storage if possible.': 'Surabondance saisonnière. Envisagez la transformation ou le stockage à froid.',
-    'Stable price. Local consumption steady.': 'Prix stable. Consommation locale constante.',
-    'Export demand driving prices up. Sell within 2 weeks for best return.': 'La demande d\'exportation fait grimper les prix. Vendez dans les 2 semaines pour un meilleur rendement.'
-  };
 
-  if (lang === 'ha') return haMap[text] || text;
-  if (lang === 'fr') return frMap[text] || text;
-  return text;
+
+  return lang === 'ha' ? haMap[text] || text : text;
 };
 
 export const MarketScreen: React.FC = () => {
   const { lang, setScreen } = useAppStore();  
-  const t: any = translations[lang as keyof typeof translations] || translations.en;
+  const t = translations[lang];
 
   // Dynamic AI Market Insights
   const marketInsights = lang === 'ha' ? [
@@ -93,16 +82,10 @@ export const MarketScreen: React.FC = () => {
     'Cowpea prices are dropping due to increased supply from neighboring states.',
     'Maize is performing well in the market right now. Good time to consider selling.'
   ];
-  if (lang === 'fr') marketInsights.splice(0, marketInsights.length,
-    'Selon les récentes pluies à Jigawa, les prix du millet devraient augmenter de 8-12%. Il est recommandé de retarder les ventes en gros.',
-    'Forte volatilité du marché aujourd\'hui. Recommandation de stratégies de vente prudentes.',
-    'Les prix du niébé baissent en raison de l\'offre accrue des États voisins.',
-    'Le maïs se comporte bien sur le marché en ce moment. Bon moment pour envisager de vendre.'
-  );
   const dailyInsight = marketInsights[new Date().getDate() % marketInsights.length];
 
   const chartData = rawChartData.map(d => ({
-    day: lang === 'ha' ? d.dayHa : lang === 'fr' ? d.dayFr : d.dayEn,
+    day: lang === 'ha' ? d.dayHa : d.dayEn,
     price: d.price
   }));
 

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { Camera, Edit2, Check, X, LogOut, MapPin, Leaf, MessageSquare, BookOpen } from 'lucide-react';
-import { useAppStore } from '../store/useAppStore';
+import { useAppStore, type Screen } from '../store/useAppStore';
 import { supabase } from '../lib/supabase';
 
 interface ProfileData {
@@ -291,11 +291,11 @@ export const ProfileScreen: React.FC = () => {
         gap: 10,
       }}>
         {[
-          { label: isHa ? 'Tattaunawa' : 'Chats',    value: stats.chatCount,    Icon: MessageSquare, color: 'var(--gold)', route: 'chat' },
-          { label: isHa ? 'Littafin'  : 'Entries',   value: stats.journalCount, Icon: BookOpen,      color: 'var(--sprout)', route: 'journal' },
-          { label: isHa ? 'Amfanin'   : 'Crops',     value: stats.cropsTracked, Icon: Leaf,          color: '#60A5FA', route: 'records' },
+          { label: isHa ? 'Tattaunawa' : 'Chats',    value: stats.chatCount,    Icon: MessageSquare, color: 'var(--gold)', route: 'chat' satisfies Screen },
+          { label: isHa ? 'Littafin'  : 'Entries',   value: stats.journalCount, Icon: BookOpen,      color: 'var(--sprout)', route: 'journal' satisfies Screen },
+          { label: isHa ? 'Amfanin'   : 'Crops',     value: stats.cropsTracked, Icon: Leaf,          color: '#60A5FA', route: 'records' satisfies Screen },
         ].map(({ label, value, Icon, color, route }, i) => (
-          <motion.div key={i} whileTap={{ scale: 0.95 }} onClick={() => useAppStore.getState().setScreen(route as any)} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+          <motion.div key={i} whileTap={{ scale: 0.95 }} onClick={() => useAppStore.getState().setScreen(route)} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
             <div style={{
               width: 38, height: 38, borderRadius: 12,
               background: `${color}14`,

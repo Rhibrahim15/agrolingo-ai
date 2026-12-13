@@ -1,5 +1,11 @@
 import { create } from 'zustand';
+import type { User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
+
+export interface BeforeInstallPromptEvent extends Event {
+  prompt(): Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
 
 export type Screen =
   | 'splash'
@@ -18,7 +24,7 @@ export type Screen =
   | 'market'
   | 'weather';
 
-export type Lang = 'ha' | 'en' | 'fr';
+export type Lang = 'ha' | 'en';
 
 export type Theme = 'light' | 'dark';
 
@@ -38,14 +44,14 @@ interface AppState {
   isAgentProcessing: boolean;
   user: AppUser | null;
   isAuthLoading: boolean;
-  deferredPrompt: any | null;
+  deferredPrompt: BeforeInstallPromptEvent | null;
 
   // Actions
   setScreen: (screen: Screen) => void;
   setLang: (lang: Lang) => void;
   setTheme: (theme: Theme) => void;
   setAgentProcessing: (status: boolean) => void;
-  setDeferredPrompt: (prompt: any | null) => void;
+  setDeferredPrompt: (prompt: BeforeInstallPromptEvent | null) => void;
 
   // Auth
   signUp: (email: string, password: string, name: string, location: string) => Promise<void>;
@@ -85,14 +91,16 @@ async function getNextScreenForUser(userId: string): Promise<Screen> {
 /**
  * Extract user profile from Supabase session
  */
-function buildUserFromSession(session: any): AppUser {
-  const { user } = session;
+function buildAppUser(user: User): AppUser {
+  const role = user.app_metadata?.role;
+  const fullName = user.user_metadata?.full_name;
+  const avatarUrl = user.user_metadata?.avatar_url;
   return {
     id: user.id,
     email: user.email ?? '',
-    full_name: user.user_metadata?.full_name,
-    avatar_url: user.user_metadata?.avatar_url,
-    role: user.app_metadata?.role as 'admin' | 'farmer' | undefined,
+    full_name: typeof fullName === 'string' ? fullName : undefined,
+    avatar_url: typeof avatarUrl === 'string' ? avatarUrl : undefined,
+    role: role === 'admin' || role === 'farmer' ? role : undefined,
   };
 }
 
@@ -149,7 +157,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 
       const nextScreen = await getNextScreenForUser(data.user.id);
       set({
-        user: buildUserFromSession({ user: data.user }),
+        user: buildAppUser(data.user),
         screen: nextScreen,
         isAuthLoading: false,
       });
@@ -167,7 +175,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (data.user && data.session) {
       const nextScreen = await getNextScreenForUser(data.user.id);
       set({
-        user: buildUserFromSession(data.session),
+        user: buildAppUser(data.session.user),
         screen: nextScreen,
         isAuthLoading: false,
       });
@@ -211,7 +219,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (session?.user) {
       const nextScreen = await getNextScreenForUser(session.user.id);
       set({
-        user: buildUserFromSession(session),
+        user: buildAppUser(session.user),
         screen: nextScreen,
         isAuthLoading: false,
       });
