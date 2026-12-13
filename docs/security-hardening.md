@@ -8,8 +8,8 @@ review the migration in a staging project before running it in production.
 
 The migration:
 - aligns `profiles.location` and `profiles.farm_type` with the frontend;
-- makes the signup trigger create profiles so browser clients do not need
-  profile INSERT privileges;
+- makes the signup trigger create profiles, backfills older accounts, and removes
+  browser-client profile INSERT privileges;
 - narrows profile updates to editable profile fields;
 - restricts chat history and private image paths to the authenticated owner;
 - limits notification updates to the `is_read` column;

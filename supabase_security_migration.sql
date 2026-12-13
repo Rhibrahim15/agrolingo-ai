@@ -69,6 +69,21 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.handle_new_user() FROM PUBLIC, anon, authenticated;
 
+-- Backfill profiles for accounts created before this migration.
+INSERT INTO public.profiles (id, email, full_name, location, farm_type)
+SELECT
+  id,
+  email,
+  NULLIF(raw_user_meta_data->>'full_name', ''),
+  NULLIF(raw_user_meta_data->>'location', ''),
+  NULLIF(raw_user_meta_data->>'farm_type', '')
+FROM auth.users
+ON CONFLICT (id) DO UPDATE SET
+  email = COALESCE(public.profiles.email, EXCLUDED.email),
+  full_name = COALESCE(public.profiles.full_name, EXCLUDED.full_name),
+  location = COALESCE(public.profiles.location, EXCLUDED.location),
+  farm_type = COALESCE(public.profiles.farm_type, EXCLUDED.farm_type);
+
 -- 2. Ensure RLS is enabled.
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.chat_messages ENABLE ROW LEVEL SECURITY;
