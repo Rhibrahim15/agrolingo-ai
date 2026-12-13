@@ -30,6 +30,9 @@ ALTER TABLE public.profiles
   ADD COLUMN IF NOT EXISTS location TEXT,
   ADD COLUMN IF NOT EXISTS farm_type TEXT;
 
+ALTER TABLE public.chat_messages
+  ADD COLUMN IF NOT EXISTS image_path TEXT;
+
 -- Keep the signup trigger safe and let it create the profile without client INSERT access.
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER
@@ -83,11 +86,20 @@ GRANT UPDATE (full_name, location, farm_type, avatar_url)
 DROP POLICY IF EXISTS "chat_messages_own" ON public.chat_messages;
 DROP POLICY IF EXISTS chat_messages_select_own ON public.chat_messages;
 DROP POLICY IF EXISTS chat_messages_insert_user_own ON public.chat_messages;
+DROP POLICY IF EXISTS chat_messages_insert_own ON public.chat_messages;
 DROP POLICY IF EXISTS chat_messages_delete_own ON public.chat_messages;
 CREATE POLICY chat_messages_select_own ON public.chat_messages
   FOR SELECT TO authenticated USING (auth.uid() = user_id);
-CREATE POLICY chat_messages_insert_user_own ON public.chat_messages
-  FOR INSERT TO authenticated WITH CHECK (auth.uid() = user_id AND role = 'user');
+CREATE POLICY chat_messages_insert_own ON public.chat_messages
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    auth.uid() = user_id
+    AND role IN ('user', 'assistant')
+    AND (
+      image_path IS NULL
+      OR (role = 'user' AND split_part(image_path, '/', 1) = auth.uid()::text)
+    )
+  );
 CREATE POLICY chat_messages_delete_own ON public.chat_messages
   FOR DELETE TO authenticated USING (auth.uid() = user_id);
 REVOKE UPDATE ON public.chat_messages FROM anon, authenticated;

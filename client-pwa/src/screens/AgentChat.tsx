@@ -479,14 +479,28 @@ export const AgentChat: React.FC = () => {
       if (!user) return;
       const { data } = await supabase
         .from('chat_messages')
-        .select('id, role, content, created_at, image_url')
+        .select('id, role, content, created_at, image_path')
         .eq('user_id', user.id)
-            .order('created_at', { ascending: false })
+        .order('created_at', { ascending: false })
         .limit(40);
       if (data?.length) {
-            setMessages(data.reverse().map(r => ({
-          id: r.id, role: r.role, content: r.content, ts: new Date(r.created_at), image_url: r.image_url,
-        })));
+        const restoredMessages = await Promise.all(data.reverse().map(async (row) => {
+          let imageUrl: string | undefined;
+          if (row.image_path) {
+            const { data: signedImage } = await supabase.storage
+              .from('scans')
+              .createSignedUrl(row.image_path, 60 * 60);
+            imageUrl = signedImage?.signedUrl;
+          }
+          return {
+            id: row.id,
+            role: row.role,
+            content: row.content,
+            ts: new Date(row.created_at),
+            image_url: imageUrl,
+          };
+        }));
+        setMessages(restoredMessages as Message[]);
       }
         else {
           // Inject initial welcoming message if chat history is empty
@@ -562,31 +576,35 @@ export const AgentChat: React.FC = () => {
       const { data: { user } } = await supabase.auth.getUser();
       const userId = user?.id ?? 'anon';
 
-      // Upload image if present
-      let uploadedUrl: string | undefined = base64Data; // Fallback to base64 if storage fails
-
-      if (optimizedImage) {
+      // Store scans privately under the authenticated user's folder.
+      // The base64 payload is sent to the API; only the private object path is persisted.
+      let imagePath: string | null = null;
+      if (optimizedImage && user) {
         try {
-          const path = `${userId}/${Date.now()}-${optimizedImage.name}`;
-          const { error } = await supabase.storage.from('scans').upload(path, optimizedImage, { contentType: optimizedImage.type });
+          const extension = optimizedImage.type === 'image/png' ? 'png'
+            : optimizedImage.type === 'image/webp' ? 'webp' : 'jpg';
+          const path = `${user.id}/${generateId()}.${extension}`;
+          const { error } = await supabase.storage.from('scans').upload(path, optimizedImage, {
+            contentType: optimizedImage.type,
+            upsert: false,
+          });
           if (!error) {
-            const { data: { publicUrl } } = supabase.storage.from('scans').getPublicUrl(path);
-            uploadedUrl = publicUrl;
+            imagePath = path;
           } else {
-            console.warn('Storage upload error. Falling back to base64.', error);
+            console.warn('Private scan upload failed; the image will be used for this request only.', error);
           }
         } catch {
-          console.warn('Supabase storage unavailable. Relying purely on local Base64 vision.');
+          console.warn('Private scan storage is unavailable; the image will be used for this request only.');
         }
       }
 
-       // 1. Persist User Message IMMEDIATELY before calling API
+      // Persist the message and private object path, never a public scan URL or base64 blob.
       if (user) {
-        supabase.from('chat_messages').insert({ 
-          user_id: user.id, 
-          role: 'user', 
-          content: finalMessage, 
-          image_url: uploadedUrl 
+        supabase.from('chat_messages').insert({
+          user_id: user.id,
+          role: 'user',
+          content: finalMessage,
+          image_path: imagePath,
         }).then(({ error }) => {
           if (error) console.warn('Failed to save user message:', error);
         });
@@ -598,7 +616,7 @@ export const AgentChat: React.FC = () => {
         .slice(-20).map(m => ({ role: m.role, content: m.content }));
 
       // 3. Call backend
-      const { data, error } = await api.chat({ message: finalMessage, imageUrl: uploadedUrl, base64Image: base64Data, lang, userId: userId, history: historyPayload }, controller.signal);
+      const { data, error } = await api.chat({ message: finalMessage, base64Image: base64Data, lang, userId: userId, history: historyPayload }, controller.signal);
       
       if (error === 'Aborted') {
         setMessages(prev => prev.filter(m => m.id !== userMsg.id));

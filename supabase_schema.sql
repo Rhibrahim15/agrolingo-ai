@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS public.chat_messages (
   user_id    UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   role       TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
   content    TEXT NOT NULL,
+  image_path TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
 

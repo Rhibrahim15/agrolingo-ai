@@ -25,6 +25,15 @@ const ACTIVITY_CONFIG: Record<ActivityType, { emoji: string; color: string; bg: 
   Other:      { emoji: '📝', color: 'var(--slate-400)', bg: 'rgba(148,163,184,0.08)' },
 };
 
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[character] ?? character);
+}
 // ── Date label helper ─────────────────────────────────────────
 function dateLabel(iso: string, today: string, yesterday: string): string {
   const d = new Date(iso);
@@ -98,7 +107,7 @@ export const JournalScreen: React.FC = () => {
     const html = `
       <html>
         <head>
-          <title>AgroLingo AI - ${t.journalTitle}</title>
+          <title>AgroLingo AI - ${escapeHtml(t.journalTitle)}</title>
           <style>
             body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 40px; color: #111; }
             h1 { color: #10B981; margin-bottom: 5px; }
@@ -110,7 +119,7 @@ export const JournalScreen: React.FC = () => {
           </style>
         </head>
         <body>
-          <h1>🌾 AgroLingo AI - ${t.journalTitle}</h1>
+          <h1>🌾 AgroLingo AI - ${escapeHtml(t.journalTitle)}</h1>
           <p>Generated on: ${new Date().toLocaleDateString('en-NG', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
           <table>
             <thead>
@@ -124,8 +133,8 @@ export const JournalScreen: React.FC = () => {
               ${entries.map(e => `
                 <tr>
                   <td class="date">${new Date(e.created_at).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' })}</td>
-                  <td><strong>${activityLabel(e.activity_type)}</strong></td>
-                  <td>${e.description}</td>
+                  <td><strong>${escapeHtml(activityLabel(e.activity_type))}</strong></td>
+                  <td>${escapeHtml(e.description)}</td>
                 </tr>
               `).join('')}
             </tbody>
