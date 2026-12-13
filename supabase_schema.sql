@@ -1,6 +1,7 @@
 -- ============================================================
 -- AGROLINGO AI — SUPABASE DATABASE SCHEMA
--- Run this in: Supabase Dashboard → SQL Editor → New Query
+-- Run this first, then immediately run supabase_security_migration.sql
+-- in the Supabase SQL Editor before exposing the project.
 -- ============================================================
 
 -- ── PROFILES ─────────────────────────────────────────────────
@@ -84,19 +85,14 @@ CREATE TABLE IF NOT EXISTS public.market_intelligence (
   trend             TEXT DEFAULT 'stable' CHECK (trend IN ('up', 'down', 'stable')),
   change_percent    DECIMAL(5,2) DEFAULT 0,
   insight           TEXT,
+  source_name       TEXT,
+  source_url        TEXT,
+  observed_at       TIMESTAMPTZ,
   updated_at        TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
 
--- Seed with initial data
-INSERT INTO public.market_intelligence (crop_name, price_per_measure, market_name, trend, change_percent, insight)
-VALUES
-  ('Groundnut', 85000, 'Dawanau, Kano', 'up', 12.0, 'Prices rising in Dambatta. Wait 3 days to sell for ~10% higher return.'),
-  ('Maize', 35000, 'Dutse, Jigawa', 'stable', 0.0, 'Price stable. Dutse market offers best rates for bulk sellers.'),
-  ('Millet', 38500, 'Dawanau, Kano', 'up', 8.0, 'Steady increase this month. Hold for another week to maximise returns.'),
-  ('Cowpea', 120000, 'Kano Main', 'up', 5.0, 'Strong demand in Kano. Good time to sell now before demand eases.'),
-  ('Sorghum', 42000, 'Kaduna', 'down', -3.0, 'Price dipping slightly. Hold stock 1-2 weeks — recovery expected.'),
-  ('Tomato', 18000, 'Mile 12, Kano', 'down', -7.0, 'Seasonal glut. Consider processing or cold storage if possible.')
-ON CONFLICT DO NOTHING;
+-- Do not seed illustrative prices. Insert market records only with a verifiable source
+-- and an observation timestamp; the app hides records without both.
 
 -- ── BROADCASTS (Admin alerts) ─────────────────────────────────
 CREATE TABLE IF NOT EXISTS public.broadcasts (
@@ -128,7 +124,7 @@ ALTER TABLE public.farm_journal ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.crop_progress ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.notification_history ENABLE ROW LEVEL SECURITY;
 
--- Market intelligence is public read
+-- Market intelligence is readable by authenticated users
 ALTER TABLE public.market_intelligence ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.broadcasts ENABLE ROW LEVEL SECURITY;
 
@@ -156,19 +152,13 @@ CREATE POLICY "market_read_all" ON public.market_intelligence FOR SELECT TO auth
 CREATE POLICY "broadcasts_read_active" ON public.broadcasts FOR SELECT TO authenticated USING (is_active = true);
 
 -- ── STORAGE BUCKETS ───────────────────────────────────────────
--- Run these in Supabase Dashboard → Storage → New Bucket
--- OR via API. They cannot be created via SQL directly.
--- 
--- Bucket 1: "avatars"   — Public, 5MB limit, image/* only
--- Bucket 2: "scans"     — Public, 10MB limit, image/* only
---
--- After creating, add these storage policies:
--- avatars: users can upload to their own folder (user_id/*)
--- scans: users can upload to their own folder (scans/user_id/*)
+-- Bucket configuration and owner-scoped storage policies are created by
+-- supabase_security_migration.sql. Avatars are public (the app uses public
+-- avatar URLs); scans must be private because crop images may contain
+-- sensitive farm information.
 
 -- ── DONE ─────────────────────────────────────────────────────
 -- After running this script:
--- 1. Go to Storage → Create "avatars" bucket (public)
--- 2. Go to Storage → Create "scans" bucket (public)
--- 3. Add storage policies for both buckets
--- 4. Copy your SUPABASE_URL and SUPABASE_ANON_KEY to .env
+-- 1. Run supabase_security_migration.sql to align profile columns, harden RLS,
+--    and configure avatar/private scan buckets with owner-scoped policies.
+-- 2. Copy SUPABASE_URL and SUPABASE_ANON_KEY to the appropriate environment.

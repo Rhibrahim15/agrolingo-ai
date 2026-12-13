@@ -1,7 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ChevronLeft, TrendingUp, TrendingDown, Minus, Info, Sparkles } from 'lucide-react';
-import { XAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
+import { ChevronLeft, TrendingUp, TrendingDown, Minus, Info, ExternalLink } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import { supabase } from '../lib/supabase';
 import { translations } from '../utils/translations';
@@ -9,111 +8,108 @@ import { translations } from '../utils/translations';
 interface MarketItem {
   id: string;
   crop_name: string;
-  price_per_measure: string;
+  price_per_measure: number | string;
+  measure_unit: string | null;
+  market_name: string;
   trend: 'up' | 'down' | 'stable';
   change_percent: number;
-  insight?: string;
+  insight: string | null;
+  source_name: string;
+  source_url: string | null;
+  observed_at: string;
 }
 
-const rawChartData = [
-  { dayEn: 'Mon', dayHa: 'Lit', price: 38000 },
-  { dayEn: 'Tue', dayHa: 'Tal', price: 39500 },
-  { dayEn: 'Wed', dayHa: 'Lar', price: 38800 },
-  { dayEn: 'Thu', dayHa: 'Alh', price: 41000 },
-  { dayEn: 'Fri', dayHa: 'Jum', price: 43500 },
-  { dayEn: 'Sat', dayHa: 'Asb', price: 45000 },
-];
-
 const TrendIcon = ({ trend }: { trend: 'up' | 'down' | 'stable' }) => {
-  if (trend === 'up')     return <TrendingUp  size={14} style={{ color: '#4ADE80' }} />;
-  if (trend === 'down')   return <TrendingDown size={14} style={{ color: '#F87171' }} />;
+  if (trend === 'up') return <TrendingUp size={14} style={{ color: '#4ADE80' }} />;
+  if (trend === 'down') return <TrendingDown size={14} style={{ color: '#F87171' }} />;
   return <Minus size={14} style={{ color: 'var(--slate-400)' }} />;
 };
 
 const translateCrop = (name: string, lang: 'ha' | 'en') => {
   if (lang === 'en') return name;
-
   const map: Record<string, string> = {
-    'Maize': 'Masara',
-    'Millet': 'Gero',
-    'Sorghum': 'Dawa',
-    'Cowpea': 'Wake',
-    'Rice': 'Shinkafa',
-    'Groundnut': 'Gyada',
-    'Tomato': 'Tumatir',
-    'Wheat': 'Alkama',
-    'Sesame': 'Ridi',
+    Maize: 'Masara',
+    Millet: 'Gero',
+    Sorghum: 'Dawa',
+    Cowpea: 'Wake',
+    Rice: 'Shinkafa',
+    Groundnut: 'Gyada',
+    Tomato: 'Tumatir',
+    Wheat: 'Alkama',
+    Sesame: 'Ridi',
   };
   return map[name] || name;
 };
 
-const translateInsight = (text: string | undefined, lang: 'ha' | 'en') => {
-  if (!text || lang === 'en') return text;
-
-  const haMap: Record<string, string> = {
-    'Prices rising in Dambatta. Wait 3 days to sell for ~10% higher return.': 'Farashi na tashi a Dambatta. Jira kwana 3 kafin ka sayar don samun karin 10%.',
-    'Price stable. Dutse market offers best rates for bulk sellers.': 'Farashi bai canza ba. Kasuwar Dutse tana da farashi mai kyau ga masu sayarwa da yawa.',
-    'Steady increase this month. Hold for another week to maximise returns.': 'Farashi na tashi a hankali a wannan watan. Rike na wani mako don samun riba mafi tsoka.',
-    'Strong demand in Kano. Good time to sell now before demand eases.': 'Akwai bukatar kaya sosai a Kano. Lokaci mai kyau don sayarwa yanzu kafin a daina nema.',
-    'Price dipping slightly. Hold stock 1-2 weeks — recovery expected.': 'Farashi ya fadi kadan. Rike kayanka zuwa mako 1-2 — ana sa ran zai dawo.',
-    'Seasonal glut. Consider processing or cold storage if possible.': 'Kaya sun yi yawa a kasuwa yanzu. Ajiye a wurin sanyi ko sarrafa shi idan zai yiwu.',
-    'Stable price. Local consumption steady.': 'Farashi bai canza ba. Ana amfani da shi yadda aka saba.',
-    'Export demand driving prices up. Sell within 2 weeks for best return.': 'Bukatar kasashen waje na sa farashi tashi. Sayar a cikin mako 2 don riba mafi kyau.'
-  };
-
-
-
-  return lang === 'ha' ? haMap[text] || text : text;
-};
+function safeSourceUrl(value: string | null): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
 
 export const MarketScreen: React.FC = () => {
-  const { lang, setScreen } = useAppStore();  
+  const { lang, setScreen } = useAppStore();
   const t = translations[lang];
-
-  // Dynamic AI Market Insights
-  const marketInsights = lang === 'ha' ? [
-    'Bisa ga yanayin ruwan sama a Jigawa, ana sa ran farashin Gero zai tashi da kashi 8-12%. Muna ba da shawarar a rike.',
-    'Kasuwar tana canzawa akai-akai yau. Ana ba da shawarar sayar da hankali.',
-    'Farashin wake yana faduwa saboda yawan wadata daga makwabta.',
-    'Masara tana da kyau a kasuwa yanzu, lokaci ne mai kyau don sayarwa.'
-  ] : [
-    'Based on recent rainfall patterns in Jigawa, Millet prices are projected to rise by 8-12%. Recommend delaying bulk sales.',
-    'High market volatility today. Recommend careful selling strategies.',
-    'Cowpea prices are dropping due to increased supply from neighboring states.',
-    'Maize is performing well in the market right now. Good time to consider selling.'
-  ];
-  const dailyInsight = marketInsights[new Date().getDate() % marketInsights.length];
-
-  const chartData = rawChartData.map(d => ({
-    day: lang === 'ha' ? d.dayHa : d.dayEn,
-    price: d.price
-  }));
-
+  const isHa = lang === 'ha';
   const [market, setMarket] = useState<MarketItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
+    let active = true;
     const load = async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('market_intelligence')
-        .select('*')
-        .order('crop_name');
-      if (data) setMarket(data as MarketItem[]);
+        .select('id,crop_name,price_per_measure,measure_unit,market_name,trend,change_percent,insight,source_name,source_url,observed_at')
+        .not('source_name', 'is', null)
+        .not('observed_at', 'is', null)
+        .order('observed_at', { ascending: false });
+
+      if (!active) return;
+      if (error) {
+        setLoadError(true);
+      } else if (data) {
+        setMarket(data as MarketItem[]);
+      }
       setLoading(false);
     };
-    load();
+    void load();
+    return () => { active = false; };
   }, []);
+
+  const copy = isHa ? {
+    provenance: 'Farashin da aka nuna suna da tushe da ranar tattarawa.',
+    empty: 'Babu bayanan farashi da aka tabbatar a yanzu.',
+    emptyHelp: 'Za a nuna farashi ne idan an rubuta tushensa da ranar da aka tattara shi.',
+    loadError: 'Ba a iya loda bayanan kasuwa ba. A sake gwadawa daga baya.',
+    source: 'Tushe',
+    observed: 'An tattara',
+    unit: 'Ma’auni',
+    unknown: 'Ba a sani ba',
+  } : {
+    provenance: 'Prices are shown only when a source and observation date are recorded.',
+    empty: 'No source-verified market prices are available yet.',
+    emptyHelp: 'Prices will appear when their source and observation date have been recorded.',
+    loadError: 'Market information could not be loaded. Please try again later.',
+    source: 'Source',
+    observed: 'Observed',
+    unit: 'Unit',
+    unknown: 'Not provided',
+  };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%', background: 'var(--surface-0)', paddingBottom: 24 }}>
-      {/* ── Header ── */}
       <header style={{
         display: 'flex', alignItems: 'center', gap: 12,
         padding: '24px 16px 14px', borderBottom: '1px solid var(--border)',
         position: 'sticky', top: 0, zIndex: 10,
         background: 'var(--surface-glass)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)',
       }}>
-        <button onClick={() => setScreen('dashboard')} className="btn-icon" style={{ width: 40, height: 40, background: 'var(--surface-2)' }}>
+        <button onClick={() => setScreen('dashboard')} className="btn-icon" style={{ width: 40, height: 40, background: 'var(--surface-2)' }} aria-label={isHa ? 'Koma baya' : 'Go back'}>
           <ChevronLeft size={20} />
         </button>
         <div>
@@ -121,122 +117,88 @@ export const MarketScreen: React.FC = () => {
             {t.marketIntel}
           </h1>
           <p style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--text-muted)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
-            {t.liveUpdates}
+            {isHa ? 'Bayanan kasuwa masu tushe' : 'Source-verified market data'}
           </p>
         </div>
       </header>
 
       <div style={{ padding: '20px 16px', flex: 1 }}>
+        <p style={{ color: 'var(--text-secondary)', fontSize: 13, lineHeight: 1.6, marginBottom: 20 }}>
+          {copy.provenance}
+        </p>
 
-        {/* ── AI Predictive Insight (Hackathon Wow Factor) ── */}
-        <motion.div 
-          initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.2 }}
-          className="card"
-          style={{
-            marginBottom: 24, padding: '16px', position: 'relative', overflow: 'hidden'
-          }}
-        >
-          {/* Animated Mastercard Orbs */}
-          <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', borderRadius: 'var(--r-2xl)', pointerEvents: 'none', zIndex: 0 }}>
-            <motion.div
-              animate={{ rotate: 360 }}
-              transition={{ duration: 15, repeat: Infinity, ease: 'linear' }}
-              style={{ position: 'absolute', top: '-50%', left: '-50%', width: '200%', height: '200%' }}
-            >
-                <div style={{ position: 'absolute', top: '25%', left: '25%', width: '30%', height: '30%', background: 'var(--brand-primary)', filter: 'blur(40px)', opacity: 0.55, borderRadius: '50%' }} />
-                <div style={{ position: 'absolute', bottom: '25%', right: '25%', width: '30%', height: '30%', background: 'var(--gold)', filter: 'blur(40px)', opacity: 0.55, borderRadius: '50%' }} />
-            </motion.div>
-          </div>
-          
-          <div style={{ position: 'absolute', top: 0, left: 0, width: 4, height: '100%', background: 'var(--brand-primary)', zIndex: 1 }} />
-          
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, position: 'relative', zIndex: 1 }}>
-            <Sparkles size={16} style={{ color: 'var(--brand-primary)' }} />
-            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, fontWeight: 800, color: 'var(--brand-primary)', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
-              {t.aiPrediction}
-            </span>
-          </div>
-          <p style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'var(--text-primary)', lineHeight: 1.6, position: 'relative', zIndex: 1 }}>
-            {dailyInsight}
-          </p>
-        </motion.div>
-        
-        {/* ── Chart ── */}
-        <div className="card" style={{ padding: '16px', marginBottom: 24, height: 260 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-            <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: 10, fontWeight: 700, color: 'var(--slate-500)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
-              {t.price7d}
-            </h3>
-            <span className="chip chip-gold">{lang === 'ha' ? 'Gero / Dawanau' : 'Millet / Dawanau'}</span>
-          </div>
-
-          <ResponsiveContainer width="100%" height="80%">
-            <AreaChart data={chartData}>
-              <defs>
-                <linearGradient id="colorPrice" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#F5A623" stopOpacity={0.3}/>
-                  <stop offset="95%" stopColor="#F5A623" stopOpacity={0}/>
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} opacity={0.5} />
-              <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fill: 'var(--slate-400)', fontSize: 10, fontWeight: 600 }} dy={10} />
-              <Tooltip 
-                contentStyle={{ 
-                  backgroundColor: 'var(--surface-1)', border: '1px solid var(--border)', 
-                  borderRadius: '12px', fontSize: '12px', fontWeight: 'bold', color: 'var(--text-primary)'
-                }}
-                itemStyle={{ color: 'var(--gold)' }}
-                cursor={{ stroke: 'var(--border)', strokeWidth: 1 }}
-              />
-              <Area type="monotone" dataKey="price" stroke="#F5A623" strokeWidth={3} fillOpacity={1} fill="url(#colorPrice)" animationDuration={1500} />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
-
-        {/* ── Prices List ── */}
         <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 12 }}>
           {t.allCrops}
         </h2>
 
         <div className="card" style={{ overflow: 'hidden' }}>
           {loading ? (
-            <div style={{ padding: '16px' }}>{[1,2,3,4].map(i => <div key={i} className="skeleton" style={{ height: 40, marginBottom: 12, borderRadius: 8 }} />)}</div>
+            <div style={{ padding: 16 }}>
+              {[1, 2, 3].map(i => <div key={i} className="skeleton" style={{ height: 64, marginBottom: 12, borderRadius: 8 }} />)}
+            </div>
+          ) : loadError ? (
+            <p role="alert" style={{ padding: 20, color: 'var(--text-secondary)', fontSize: 13 }}>{copy.loadError}</p>
+          ) : market.length === 0 ? (
+            <div style={{ padding: 24, textAlign: 'center' }}>
+              <Info size={24} style={{ color: 'var(--text-muted)', margin: '0 auto 12px' }} />
+              <p style={{ color: 'var(--text-primary)', fontWeight: 700, marginBottom: 6 }}>{copy.empty}</p>
+              <p style={{ color: 'var(--text-secondary)', fontSize: 13, lineHeight: 1.5 }}>{copy.emptyHelp}</p>
+            </div>
           ) : (
-            market.map((item, i) => (
-              <motion.div 
-                key={item.id}
-                initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
-                style={{
-                  padding: '16px', borderBottom: i < market.length - 1 ? '1px solid var(--border)' : 'none',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: item.insight ? 8 : 0 }}>
-                  <p style={{ fontFamily: 'var(--font-body)', fontSize: 15, fontWeight: 600, color: 'var(--text-primary)' }}>
-                    {translateCrop(item.crop_name, lang)}
-                  </p>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <p style={{ fontFamily: 'var(--font-display)', fontSize: 16, fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
-                      ₦{Number(item.price_per_measure).toLocaleString()}
-                    </p>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 4, width: 44, justifyContent: 'flex-end' }}>
-                      <TrendIcon trend={item.trend} />
-                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 600, color: item.trend === 'up' ? '#4ADE80' : item.trend === 'down' ? '#F87171' : 'var(--slate-400)' }}>
-                        {item.change_percent > 0 ? '+' : ''}{item.change_percent}%
-                      </span>
+            market.map((item, index) => {
+              const sourceUrl = safeSourceUrl(item.source_url);
+              const observedDate = new Date(item.observed_at);
+              const observedLabel = Number.isNaN(observedDate.getTime())
+                ? copy.unknown
+                : observedDate.toLocaleString(isHa ? 'ha-NG' : 'en-NG');
+              const price = Number(item.price_per_measure);
+              return (
+                <motion.div
+                  key={item.id}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: index * 0.04 }}
+                  style={{ padding: 16, borderBottom: index < market.length - 1 ? '1px solid var(--border)' : 'none' }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 8 }}>
+                    <div>
+                      <p style={{ color: 'var(--text-primary)', fontWeight: 700 }}>{translateCrop(item.crop_name, lang)}</p>
+                      <p style={{ color: 'var(--text-muted)', fontSize: 12, marginTop: 3 }}>{item.market_name}</p>
+                    </div>
+                    <div style={{ textAlign: 'right' }}>
+                      <p style={{ color: 'var(--text-primary)', fontWeight: 800, fontSize: 16 }}>
+                        {Number.isFinite(price) ? `₦${price.toLocaleString()}` : '—'}
+                      </p>
+                      <p style={{ color: 'var(--text-muted)', fontSize: 11, marginTop: 2 }}>{item.measure_unit || copy.unknown}</p>
                     </div>
                   </div>
-                </div>
-                {item.insight && (
-                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6, padding: '8px 10px', background: 'var(--surface-2)', borderRadius: 8 }}>
-                    <Info size={12} style={{ color: 'var(--slate-500)', marginTop: 2, flexShrink: 0 }} />
-                    <p style={{ fontFamily: 'var(--font-body)', fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.4 }}>{translateInsight(item.insight, lang)}</p>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8, color: 'var(--text-secondary)', fontSize: 12 }}>
+                    <TrendIcon trend={item.trend} />
+                    <span>{item.change_percent > 0 ? '+' : ''}{item.change_percent}%</span>
+                    <span>·</span>
+                    <span>{copy.observed}: {observedLabel}</span>
                   </div>
-                )}
-              </motion.div>
-            ))
+
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '8px 10px', background: 'var(--surface-2)', borderRadius: 8 }}>
+                    <span style={{ color: 'var(--text-secondary)', fontSize: 12 }}>
+                      {copy.source}: {item.source_name || copy.unknown}
+                    </span>
+                    {sourceUrl && (
+                      <a href={sourceUrl} target="_blank" rel="noopener noreferrer" aria-label={isHa ? 'Buɗe tushen bayanai' : 'Open data source'} style={{ color: 'var(--brand-primary)', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12 }}>
+                        <ExternalLink size={13} />
+                      </a>
+                    )}
+                  </div>
+
+                  {item.insight && (
+                    <p style={{ color: 'var(--text-secondary)', fontSize: 12, lineHeight: 1.5, marginTop: 10 }}>{item.insight}</p>
+                  )}
+                </motion.div>
+              );
+            })
           )}
         </div>
-
       </div>
     </div>
   );
