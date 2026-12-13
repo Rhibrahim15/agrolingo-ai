@@ -283,7 +283,7 @@ func parseImage(value string) (*geminiInlineData, error) {
 
 func normalizeLanguage(language string) string {
 	switch strings.ToLower(strings.TrimSpace(language)) {
-	case "ha", "en", "fr":
+	case "ha", "en":
 		return strings.ToLower(strings.TrimSpace(language))
 	default:
 		return "en"
@@ -291,7 +291,7 @@ func normalizeLanguage(language string) string {
 }
 
 func systemPrompt(language string) string {
-	languageName := map[string]string{"ha": "Hausa", "en": "English", "fr": "French"}[language]
+	languageName := map[string]string{"ha": "Hausa", "en": "English"}[language]
 	return `You are AgroLingo AI, an early-stage agricultural information assistant for Northern Nigeria.
 
 SECURITY AND SCOPE

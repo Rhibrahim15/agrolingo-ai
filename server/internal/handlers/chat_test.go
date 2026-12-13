@@ -55,6 +55,9 @@ func TestNormalizeLanguage(t *testing.T) {
 	if normalizeLanguage("unknown") != "en" {
 		t.Fatal("expected unsupported language to fall back to en")
 	}
+	if normalizeLanguage("fr") != "en" {
+		t.Fatal("expected removed French locale to fall back to en")
+	}
 }
 
 func TestSystemPromptUsesMessageLanguageBeforeInterfacePreference(t *testing.T) {
