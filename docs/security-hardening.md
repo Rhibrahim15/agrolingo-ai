@@ -11,7 +11,7 @@ The migration:
 - makes the signup trigger create profiles so browser clients do not need
   profile INSERT privileges;
 - narrows profile updates to editable profile fields;
-- restricts chat history inserts to user-authored rows;
+- restricts chat history and private image paths to the authenticated owner;
 - limits notification updates to the `is_read` column;
 - keeps market and broadcast tables read-only to authenticated clients;
 - keeps avatar uploads inside the authenticated user's folder; and
