@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import './styles/globals.css';
 
-import { useAppStore } from './store/useAppStore';
+import { useAppStore, type BeforeInstallPromptEvent } from './store/useAppStore';
 import { SplashScreen }         from './screens/SplashScreen';
 import { OnboardingScreen }      from './screens/OnboardingScreen';
 import { AuthScreen }            from './screens/AuthScreen';
@@ -31,7 +31,7 @@ export default function App() {
   useEffect(() => {
     const handleInstallPrompt = (e: Event) => {
       e.preventDefault();
-      useAppStore.getState().setDeferredPrompt(e);
+      useAppStore.getState().setDeferredPrompt(e as BeforeInstallPromptEvent);
     };
     window.addEventListener('beforeinstallprompt', handleInstallPrompt);
     return () => window.removeEventListener('beforeinstallprompt', handleInstallPrompt);

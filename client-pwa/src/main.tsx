@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import type { BeforeInstallPromptEvent } from './store/useAppStore';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import './styles/globals.css';
 
@@ -35,11 +36,6 @@ if ('serviceWorker' in navigator) {
 // ── Handle PWA install prompt ─────────────────────────────
 // Store prompt for use in a custom install button if desired
 let deferredInstallPrompt: BeforeInstallPromptEvent | null = null;
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt(): Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-}
 
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
