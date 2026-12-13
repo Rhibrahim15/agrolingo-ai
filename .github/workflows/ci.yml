@@ -60,3 +60,6 @@ jobs:
         run: go test -race ./...
       - name: Run go vet
         run: go vet ./...
+      - name: Build production container
+        working-directory: .
+        run: docker build -t agrolingo-api:test .
