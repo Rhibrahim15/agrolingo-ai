@@ -97,7 +97,114 @@ CREATE POLICY chat_messages_insert_own ON public.chat_messages
     AND role IN ('user', 'assistant')
     AND (
       image_path IS NULL
-      OR (role = 'user' AND split_part(image_path, '/', 1) = auth.uid()::text)
+      OR (role = 'user' AND image_path ~ ('^' || auth.uid()::text || '/[^/]+
+    )
+  );
+CREATE POLICY chat_messages_delete_own ON public.chat_messages
+  FOR DELETE TO authenticated USING (auth.uid() = user_id);
+REVOKE UPDATE ON public.chat_messages FROM anon, authenticated;
+GRANT SELECT, INSERT, DELETE ON public.chat_messages TO authenticated;
+
+DROP POLICY IF EXISTS "farm_journal_own" ON public.farm_journal;
+CREATE POLICY farm_journal_own ON public.farm_journal
+  FOR ALL TO authenticated
+  USING (auth.uid() = user_id)
+  WITH CHECK (auth.uid() = user_id);
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.farm_journal TO authenticated;
+
+DROP POLICY IF EXISTS "crop_progress_own" ON public.crop_progress;
+CREATE POLICY crop_progress_own ON public.crop_progress
+  FOR ALL TO authenticated
+  USING (auth.uid() = user_id)
+  WITH CHECK (auth.uid() = user_id);
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.crop_progress TO authenticated;
+
+DROP POLICY IF EXISTS "notifications_own" ON public.notification_history;
+DROP POLICY IF EXISTS notifications_select_own ON public.notification_history;
+DROP POLICY IF EXISTS notifications_update_read_own ON public.notification_history;
+DROP POLICY IF EXISTS notifications_delete_own ON public.notification_history;
+CREATE POLICY notifications_select_own ON public.notification_history
+  FOR SELECT TO authenticated USING (auth.uid() = user_id);
+CREATE POLICY notifications_update_read_own ON public.notification_history
+  FOR UPDATE TO authenticated
+  USING (auth.uid() = user_id)
+  WITH CHECK (auth.uid() = user_id);
+CREATE POLICY notifications_delete_own ON public.notification_history
+  FOR DELETE TO authenticated USING (auth.uid() = user_id);
+REVOKE INSERT, UPDATE, DELETE ON public.notification_history FROM anon, authenticated;
+GRANT SELECT, DELETE ON public.notification_history TO authenticated;
+GRANT UPDATE (is_read) ON public.notification_history TO authenticated;
+
+DROP POLICY IF EXISTS "market_read_all" ON public.market_intelligence;
+CREATE POLICY market_read_authenticated ON public.market_intelligence
+  FOR SELECT TO authenticated USING (true);
+REVOKE INSERT, UPDATE, DELETE ON public.market_intelligence FROM anon, authenticated;
+GRANT SELECT ON public.market_intelligence TO authenticated;
+
+DROP POLICY IF EXISTS "broadcasts_read_active" ON public.broadcasts;
+CREATE POLICY broadcasts_read_active ON public.broadcasts
+  FOR SELECT TO authenticated USING (is_active = true);
+REVOKE INSERT, UPDATE, DELETE ON public.broadcasts FROM anon, authenticated;
+GRANT SELECT ON public.broadcasts TO authenticated;
+
+-- 4. Require provenance for market records before the UI treats them as current data.
+ALTER TABLE public.market_intelligence
+  ADD COLUMN IF NOT EXISTS source_name TEXT,
+  ADD COLUMN IF NOT EXISTS source_url TEXT,
+  ADD COLUMN IF NOT EXISTS observed_at TIMESTAMPTZ;
+
+-- Existing seeded rows are deliberately retained for auditability, but have no provenance
+-- and must not be presented as verified/current market information.
+
+-- 5. Configure storage buckets and per-user object ownership.
+-- Avatars remain public because the current UI uses public avatar URLs.
+-- Crop scans are private because they may contain sensitive farm information.
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES
+  ('avatars', 'avatars', TRUE, 5242880, ARRAY['image/jpeg', 'image/png', 'image/webp']),
+  ('scans', 'scans', FALSE, 10485760, ARRAY['image/jpeg', 'image/png', 'image/webp'])
+ON CONFLICT (id) DO UPDATE SET
+  public = EXCLUDED.public,
+  file_size_limit = EXCLUDED.file_size_limit,
+  allowed_mime_types = EXCLUDED.allowed_mime_types;
+
+DROP POLICY IF EXISTS avatars_public_read ON storage.objects;
+DROP POLICY IF EXISTS avatars_insert_own ON storage.objects;
+DROP POLICY IF EXISTS avatars_update_own ON storage.objects;
+DROP POLICY IF EXISTS avatars_delete_own ON storage.objects;
+CREATE POLICY avatars_public_read ON storage.objects
+  FOR SELECT TO public USING (bucket_id = 'avatars');
+CREATE POLICY avatars_insert_own ON storage.objects
+  FOR INSERT TO authenticated
+  WITH CHECK (bucket_id = 'avatars' AND (storage.foldername(name))[1] = auth.uid()::text);
+CREATE POLICY avatars_update_own ON storage.objects
+  FOR UPDATE TO authenticated
+  USING (bucket_id = 'avatars' AND (storage.foldername(name))[1] = auth.uid()::text)
+  WITH CHECK (bucket_id = 'avatars' AND (storage.foldername(name))[1] = auth.uid()::text);
+CREATE POLICY avatars_delete_own ON storage.objects
+  FOR DELETE TO authenticated
+  USING (bucket_id = 'avatars' AND (storage.foldername(name))[1] = auth.uid()::text);
+
+DROP POLICY IF EXISTS scans_select_own ON storage.objects;
+DROP POLICY IF EXISTS scans_insert_own ON storage.objects;
+DROP POLICY IF EXISTS scans_update_own ON storage.objects;
+DROP POLICY IF EXISTS scans_delete_own ON storage.objects;
+CREATE POLICY scans_select_own ON storage.objects
+  FOR SELECT TO authenticated
+  USING (bucket_id = 'scans' AND (storage.foldername(name))[1] = auth.uid()::text);
+CREATE POLICY scans_insert_own ON storage.objects
+  FOR INSERT TO authenticated
+  WITH CHECK (bucket_id = 'scans' AND (storage.foldername(name))[1] = auth.uid()::text);
+CREATE POLICY scans_update_own ON storage.objects
+  FOR UPDATE TO authenticated
+  USING (bucket_id = 'scans' AND (storage.foldername(name))[1] = auth.uid()::text)
+  WITH CHECK (bucket_id = 'scans' AND (storage.foldername(name))[1] = auth.uid()::text);
+CREATE POLICY scans_delete_own ON storage.objects
+  FOR DELETE TO authenticated
+  USING (bucket_id = 'scans' AND (storage.foldername(name))[1] = auth.uid()::text);
+
+COMMIT;
+))
     )
   );
 CREATE POLICY chat_messages_delete_own ON public.chat_messages

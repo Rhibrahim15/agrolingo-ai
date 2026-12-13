@@ -548,7 +548,7 @@ export const AgentChat: React.FC = () => {
 
     let base64Data: string | undefined;
     if (optimizedImage) {
-      // Convert locally to base64 so Groq can read it instantly and we have a reliable fallback
+      // Convert locally to base64 for the authenticated server-side vision request
       base64Data = await new Promise<string>((resolve) => {
         const reader = new FileReader();
         reader.onloadend = () => resolve(reader.result as string);
@@ -558,7 +558,7 @@ export const AgentChat: React.FC = () => {
 
     const userMsg: Message = {
       id: generateId(), role: 'user', content: finalMessage, ts: new Date(),
-      image_url: base64Data, // Use base64 immediately so it persists locally
+      image_url: base64Data, // Keep an immediate local preview while this message is in memory
     };
     setMessages(prev => [...prev, userMsg]);
     setInput('');

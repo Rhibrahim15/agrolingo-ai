@@ -25,14 +25,16 @@ const ACTIVITY_CONFIG: Record<ActivityType, { emoji: string; color: string; bg: 
   Other:      { emoji: '📝', color: 'var(--slate-400)', bg: 'rgba(148,163,184,0.08)' },
 };
 
+const HTML_ESCAPE_MAP: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+};
+
 function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, character => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;',
-  })[character] ?? character);
+  return value.replace(/[&<>"']/g, character => HTML_ESCAPE_MAP[character] ?? character);
 }
 // ── Date label helper ─────────────────────────────────────────
 function dateLabel(iso: string, today: string, yesterday: string): string {

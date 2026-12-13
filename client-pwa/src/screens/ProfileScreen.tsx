@@ -91,20 +91,36 @@ export const ProfileScreen: React.FC = () => {
   const onAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setAvatarLoading(true);
     setError('');
+    const allowedImageTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!allowedImageTypes.includes(file.type)) {
+      setError('Choose a JPEG, PNG or WebP image.');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setError('The image must be 5 MB or smaller.');
+      e.target.value = '';
+      return;
+    }
 
+    setAvatarLoading(true);
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { setAvatarLoading(false); return; }
 
-    const ext  = file.name.split('.').pop();
-    const path = `${user.id}/avatar.${ext}`;
+    const extension = file.type === 'image/jpeg' ? 'jpg' : file.type === 'image/png' ? 'png' : 'webp';
+    const path = `${user.id}/avatar.${extension}`;
     const { error: uploadErr } = await supabase.storage.from('avatars').upload(path, file, { upsert: true, contentType: file.type });
 
     if (uploadErr) { setError('Upload failed. Please try again.'); setAvatarLoading(false); return; }
 
     const { data: { publicUrl } } = supabase.storage.from('avatars').getPublicUrl(path);
-    await supabase.from('profiles').update({ avatar_url: publicUrl }).eq('id', user.id);
+    const { error: profileError } = await supabase.from('profiles').update({ avatar_url: publicUrl }).eq('id', user.id);
+    if (profileError) {
+      setError('Image uploaded, but the profile could not be updated. Please try again.');
+      setAvatarLoading(false);
+      return;
+    }
     setProfile(p => {
       const next = p ? { ...p, avatar_url: publicUrl } : { avatar_url: publicUrl } as ProfileData;
       return next;
