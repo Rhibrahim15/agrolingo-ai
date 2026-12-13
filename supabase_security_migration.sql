@@ -154,7 +154,26 @@ ALTER TABLE public.market_intelligence
   ADD COLUMN IF NOT EXISTS observed_at TIMESTAMPTZ;
 
 -- Existing seeded rows are deliberately retained for auditability, but have no provenance
--- and must not be presented as verified/current market information.
+-- and must not be presented as verified/current market information. The NOT VALID constraint
+-- preserves those old rows while requiring provenance on every new or updated row.
+DO $
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'market_intelligence_requires_provenance'
+      AND conrelid = 'public.market_intelligence'::regclass
+  ) THEN
+    ALTER TABLE public.market_intelligence
+      ADD CONSTRAINT market_intelligence_requires_provenance
+      CHECK (
+        source_name IS NOT NULL
+        AND BTRIM(source_name) <> ''
+        AND observed_at IS NOT NULL
+      ) NOT VALID;
+  END IF;
+END $;
+
 
 -- 5. Configure storage buckets and per-user object ownership.
 -- Avatars remain public because the current UI uses public avatar URLs.

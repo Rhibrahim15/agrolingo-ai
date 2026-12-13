@@ -201,7 +201,7 @@ export const ProfileScreen: React.FC = () => {
           >
             <Camera size={13} style={{ color: 'var(--ink)' }} />
           </button>
-          <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={onAvatarChange} />
+          <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" style={{ display: 'none' }} onChange={onAvatarChange} />
         </div>
 
         {/* Name (editable) */}

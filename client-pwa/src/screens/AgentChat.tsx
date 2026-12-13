@@ -529,7 +529,29 @@ export const AgentChat: React.FC = () => {
 
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
-      await supabase.from('chat_messages').delete().eq('user_id', user.id);
+      const { data: imageRows } = await supabase
+        .from('chat_messages')
+        .select('image_path')
+        .eq('user_id', user.id)
+        .not('image_path', 'is', null);
+
+      const { error: deleteError } = await supabase
+        .from('chat_messages')
+        .delete()
+        .eq('user_id', user.id);
+
+      if (deleteError) {
+        console.warn('Failed to clear chat history:', deleteError);
+        return;
+      }
+
+      const imagePaths = (imageRows ?? [])
+        .map(row => row.image_path)
+        .filter((path): path is string => typeof path === 'string' && path.length > 0);
+      if (imagePaths.length > 0) {
+        const { error: storageError } = await supabase.storage.from('scans').remove(imagePaths);
+        if (storageError) console.warn('Some private chat images could not be removed:', storageError);
+      }
     }
   };
 

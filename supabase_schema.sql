@@ -89,7 +89,8 @@ CREATE TABLE IF NOT EXISTS public.market_intelligence (
   source_name       TEXT,
   source_url        TEXT,
   observed_at       TIMESTAMPTZ,
-  updated_at        TIMESTAMPTZ DEFAULT NOW() NOT NULL
+  updated_at        TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+  CONSTRAINT market_intelligence_requires_provenance CHECK (source_name IS NOT NULL AND BTRIM(source_name) <> '' AND observed_at IS NOT NULL)
 );
 
 -- Do not seed illustrative prices. Insert market records only with a verifiable source
