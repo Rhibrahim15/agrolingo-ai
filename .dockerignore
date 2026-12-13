@@ -1,15 +1,16 @@
+# Keep credentials and local configuration out of remote Docker build contexts.
 .git
-.gitignore
-**/node_modules
-**/dist
-**/build
+**/.git
+.secrets
+**/.secrets
+.env
+.env.*
 **/.env
 **/.env.*
-!**/.env.example
+
+# The API image does not need frontend assets or local dependencies.
 client-pwa
-screenshots
-dataset
-research
-uploads
-*.md
-!server/**/*.md
+**/node_modules
+**/dist
+**/coverage
+*.log
