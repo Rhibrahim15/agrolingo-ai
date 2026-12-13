@@ -291,9 +291,9 @@ export const ProfileScreen: React.FC = () => {
         gap: 10,
       }}>
         {[
-          { label: isHa ? 'Tattaunawa' : 'Chats',    value: stats.chatCount,    Icon: MessageSquare, color: 'var(--gold)', route: 'chat' satisfies Screen },
-          { label: isHa ? 'Littafin'  : 'Entries',   value: stats.journalCount, Icon: BookOpen,      color: 'var(--sprout)', route: 'journal' satisfies Screen },
-          { label: isHa ? 'Amfanin'   : 'Crops',     value: stats.cropsTracked, Icon: Leaf,          color: '#60A5FA', route: 'records' satisfies Screen },
+          { label: isHa ? 'Tattaunawa' : 'Chats',    value: stats.chatCount,    Icon: MessageSquare, color: 'var(--gold)', route: 'chat' as Screen },
+          { label: isHa ? 'Littafin'  : 'Entries',   value: stats.journalCount, Icon: BookOpen,      color: 'var(--sprout)', route: 'journal' as Screen },
+          { label: isHa ? 'Amfanin'   : 'Crops',     value: stats.cropsTracked, Icon: Leaf,          color: '#60A5FA', route: 'records' as Screen },
         ].map(({ label, value, Icon, color, route }, i) => (
           <motion.div key={i} whileTap={{ scale: 0.95 }} onClick={() => useAppStore.getState().setScreen(route)} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
             <div style={{

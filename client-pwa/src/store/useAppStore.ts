@@ -232,7 +232,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       supabase.auth.onAuthStateChange((_event, session) => {
         if (session?.user) {
           set({
-            user: buildUserFromSession(session),
+            user: buildAppUser(session.user),
             isAuthLoading: false,
           });
         } else {

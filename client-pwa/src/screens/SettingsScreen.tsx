@@ -190,7 +190,7 @@ export const SettingsScreen: React.FC = () => {
                       <AnimatePresence mode="wait">
                         {langHover ? (
                           <motion.div key="expanded" initial={{ opacity: 0, width: 0 }} animate={{ opacity: 1, width: 'auto' }} exit={{ opacity: 0, width: 0 }} style={{ display: 'flex', gap: 4, marginLeft: 8, marginRight: 2 }}>
-                            {(['ha', 'en', 'fr'] as const).map(l => (
+                            {(['ha', 'en'] as const).map(l => (
                               <button key={l} onClick={(e) => { e.stopPropagation(); setLang(l); setLangHover(false); }} style={{ background: lang === l ? 'var(--brand-primary)' : 'transparent', color: lang === l ? 'var(--ink)' : 'var(--text-secondary)', border: 'none', borderRadius: 999, padding: '4px 10px', fontFamily: 'var(--font-mono)', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', cursor: 'pointer' }}>
                                 {l}
                               </button>
