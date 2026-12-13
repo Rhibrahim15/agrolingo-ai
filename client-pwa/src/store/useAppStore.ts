@@ -140,27 +140,17 @@ export const useAppStore = create<AppState>((set, get) => ({
 
     if (error) throw new Error(error.message);
 
-    if (data.user) {
-      // Create profile row in profiles table
-      const { error: profileError } = await supabase
-        .from('profiles')
-        .upsert({
-          id: data.user.id,
-          full_name: name,
-          location: location,
-          email,
-        });
-
-      if (profileError) {
-        console.warn('[Auth] Profile creation warning:', profileError.message);
-      }
-
-      const nextScreen = await getNextScreenForUser(data.user.id);
+    if (data.user && data.session) {
+      // The database trigger creates the profile; the client does not need INSERT access.
+      const nextScreen = await getNextScreenForUser(data.session.user.id);
       set({
-        user: buildAppUser(data.user),
+        user: buildAppUser(data.session.user),
         screen: nextScreen,
         isAuthLoading: false,
       });
+    } else {
+      // Email confirmation is required; do not treat an unverified user as signed in.
+      set({ user: null, screen: 'auth', isAuthLoading: false });
     }
   },
 

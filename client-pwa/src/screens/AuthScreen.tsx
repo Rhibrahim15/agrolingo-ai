@@ -13,6 +13,7 @@ export const AuthScreen: React.FC = () => {
   const [name, setName] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
   const copy = isHa ? {
@@ -27,6 +28,7 @@ export const AuthScreen: React.FC = () => {
     passwordHelp: 'Haruffa 8 ko fiye, da babban harafi, ƙaramin harafi, lamba da alama.',
     privacy: 'AgroLingo manhajar gwaji ce. Kada ka saka bayanan sirri a cikin tattaunawa.',
     back: 'Koma baya',
+    verifyEmail: 'An ƙirƙiri asusu. Duba imel ɗinka domin tabbatarwa kafin shiga.',
   } : {
     pilot: 'Early pilot',
     titleLogin: 'Welcome back',
@@ -39,11 +41,13 @@ export const AuthScreen: React.FC = () => {
     passwordHelp: 'Use 8+ characters with uppercase, lowercase, a number and a symbol.',
     privacy: 'AgroLingo is an early pilot. Do not enter sensitive personal information in chat.',
     back: 'Go back',
+    verifyEmail: 'Account created. Check your email to verify it before signing in.',
   };
 
   const changeMode = (login: boolean) => {
     setIsLogin(login);
     setError('');
+    setNotice('');
     sessionStorage.setItem('agrolingo_auth_mode', login ? 'login' : 'register');
   };
 
@@ -72,10 +76,13 @@ export const AuthScreen: React.FC = () => {
           options: { data: { full_name: name.trim() } },
         });
         if (signUpError) throw signUpError;
-        if (data.user) {
-          await supabase.from('profiles').upsert({ id: data.user.id, full_name: name.trim() });
+        if (data.session) {
+          setScreen('complete_profile');
+        } else {
+          setNotice(copy.verifyEmail);
+          setIsLogin(true);
+          sessionStorage.setItem('agrolingo_auth_mode', 'login');
         }
-        setScreen('complete_profile');
       }
     } catch (caught: unknown) {
       setError(friendlyAuthError(caught instanceof Error ? caught.message : '', lang));
@@ -111,6 +118,7 @@ export const AuthScreen: React.FC = () => {
           <label className="form-field"><span>{copy.password}</span><div><Lock size={18} /><input type={showPassword ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} autoComplete={isLogin ? 'current-password' : 'new-password'} /><button type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></div></label>
 
           {!isLogin && password && <p className={isStrongPassword(password) ? 'password-help valid' : 'password-help'}><Check size={14} />{copy.passwordHelp}</p>}
+          {notice && <p className="auth-success" role="status">{notice}</p>}
           {error && <p className="auth-error" role="alert">{error}</p>}
 
           <button className="entry-primary" type="submit" disabled={loading || (!isLogin && !isStrongPassword(password))}>
