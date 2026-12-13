@@ -10,24 +10,51 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
+const (
+	rateLimitCleanupInterval = time.Minute
+	maxTrackedRateLimitUsers = 50_000
+)
+
 type rateWindow struct {
 	started time.Time
 	count   int
 }
 
 type UserRateLimiter struct {
-	mu      sync.Mutex
-	windows map[string]rateWindow
-	limit   int
-	window  time.Duration
+	mu           sync.Mutex
+	windows      map[string]rateWindow
+	limit        int
+	window       time.Duration
+	lastCleanup  time.Time
+	maxEntries   int
 }
 
 func NewUserRateLimiter(limit int, window time.Duration) *UserRateLimiter {
-	return &UserRateLimiter{
-		windows: make(map[string]rateWindow),
-		limit:   limit,
-		window:  window,
+	if limit < 1 {
+		limit = 1
 	}
+	if window <= 0 {
+		window = time.Minute
+	}
+	return &UserRateLimiter{
+		windows:    make(map[string]rateWindow),
+		limit:      limit,
+		window:     window,
+		maxEntries: maxTrackedRateLimitUsers,
+	}
+}
+
+func (l *UserRateLimiter) cleanupExpired(now time.Time) {
+	if !l.lastCleanup.IsZero() && now.Sub(l.lastCleanup) < rateLimitCleanupInterval {
+		return
+	}
+
+	for userID, entry := range l.windows {
+		if now.Sub(entry.started) >= l.window {
+			delete(l.windows, userID)
+		}
+	}
+	l.lastCleanup = now
 }
 
 func (l *UserRateLimiter) Middleware(next echo.HandlerFunc) echo.HandlerFunc {
@@ -39,7 +66,13 @@ func (l *UserRateLimiter) Middleware(next echo.HandlerFunc) echo.HandlerFunc {
 
 		now := time.Now()
 		l.mu.Lock()
+		l.cleanupExpired(now)
+
 		entry, exists := l.windows[user.ID]
+		if !exists && len(l.windows) >= l.maxEntries {
+			l.mu.Unlock()
+			return c.JSON(http.StatusServiceUnavailable, map[string]string{"error": "Request protection is temporarily unavailable. Please try again shortly."})
+		}
 		if !exists || now.Sub(entry.started) >= l.window {
 			entry = rateWindow{started: now}
 		}
