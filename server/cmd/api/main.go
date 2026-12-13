@@ -62,6 +62,7 @@ func main() {
 	chatHandler := handlers.NewChatHandler(geminiKey, model)
 
 	api := e.Group("/api/v1")
+	api.Use(agromiddleware.ConcurrencyLimit(50))
 	api.Use(verifier.Middleware)
 	api.POST("/chat", chatHandler.Handle, rateLimiter.Middleware)
 
