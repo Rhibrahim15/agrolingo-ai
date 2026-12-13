@@ -11,6 +11,19 @@ if (!supabaseUrl || !supabaseAnonKey) {
   );
 }
 
+try {
+  const url = new URL(supabaseUrl);
+  const localDevelopmentUrl = import.meta.env.DEV
+    && url.protocol === 'http:'
+    && (url.hostname === 'localhost' || url.hostname === '127.0.0.1');
+  if (url.protocol !== 'https:' && !localDevelopmentUrl) {
+    throw new Error('Supabase must use HTTPS outside local development.');
+  }
+} catch (error) {
+  if (error instanceof Error && error.message.includes('must use HTTPS')) throw error;
+  throw new Error('The Supabase URL is invalid.');
+}
+
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     persistSession: true,

@@ -26,7 +26,20 @@ interface WeatherData {
   forecast: ForecastDay[];
 }
 
-const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || 'https://agrolingo-ai-production.up.railway.app').replace(/\/$/, '');
+const apiBaseUrl = (() => {
+  const configured = import.meta.env.VITE_API_BASE_URL || 'https://agrolingo-ai-production.up.railway.app';
+  try {
+    const url = new URL(configured);
+    const localDevelopmentUrl = import.meta.env.DEV
+      && url.protocol === 'http:'
+      && (url.hostname === 'localhost' || url.hostname === '127.0.0.1');
+    if (url.protocol !== 'https:' && !localDevelopmentUrl) return '';
+    if (url.username || url.password) return '';
+    return url.toString().replace(/\/$/, '');
+  } catch {
+    return '';
+  }
+})();
 
 async function parseError(response: Response): Promise<string> {
   try {
