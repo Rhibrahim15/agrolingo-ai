@@ -185,6 +185,7 @@ GRANT SELECT ON public.broadcasts TO authenticated;
 -- The NOT VALID constraint preserves those rows while requiring provenance on new/updated rows.
 
 -- 4. Configure storage buckets and per-user object ownership.
+ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
 -- Avatars remain public because the current UI uses public avatar URLs.
 -- Crop scans are private because they may contain sensitive farm information.
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

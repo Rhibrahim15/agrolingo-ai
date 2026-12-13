@@ -67,3 +67,24 @@ Use two separate test accounts:
 
 The migration file changes database configuration only when you execute it in
 Supabase. Committing it to GitHub does not apply it to the live database.
+
+## Authentication and deployment checks
+
+- Configure the Supabase Auth password policy on the server to match or exceed
+  the password requirements shown by the client. Client-side checks alone can
+  be bypassed.
+- Confirm email-verification settings and the allowed redirect URL list in
+  Supabase Auth.
+- Keep only the Supabase anon/publishable key in the browser. Never place a
+  Supabase service-role key or an AI provider key in any `VITE_*` variable.
+- Restrict production API and Supabase URLs to HTTPS.
+
+## Production deployment caution
+
+The protected `main` branch still contains direct references to several
+`VITE_*_API_KEY` provider variables in its frontend. Vite embeds those values
+in browser assets at build time. If any real provider keys were configured for
+a deployment built from `main`, treat them as exposed and rotate them. The
+audit branch routes model requests through the server-side Go API instead.
+Do not merge or deploy the audit branch until its local build, Go tests, and
+database migration have been verified.
