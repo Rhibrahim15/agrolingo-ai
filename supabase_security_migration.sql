@@ -187,6 +187,7 @@ SELECT market_row.*, NOW() AS archived_at
 FROM public.market_intelligence AS market_row
 WITH NO DATA;
 
+ALTER TABLE public.market_intelligence_unverified_archive ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.market_intelligence_unverified_archive FROM PUBLIC, anon, authenticated;
 
 INSERT INTO public.market_intelligence_unverified_archive
