@@ -5,34 +5,6 @@ import type { BeforeInstallPromptEvent } from './store/useAppStore';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import './styles/globals.css';
 
-// ── Register Service Worker ───────────────────────────────
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker
-      .register('/sw.js', { scope: '/' })
-      .then(reg => {
-        console.log('[SW] Registered:', reg.scope);
-
-        // Check for updates every 60 minutes
-        setInterval(() => reg.update(), 60 * 60 * 1000);
-
-        // Notify user of update available
-        reg.onupdatefound = () => {
-          const worker = reg.installing;
-          if (!worker) return;
-          worker.onstatechange = () => {
-            if (worker.state === 'installed' && navigator.serviceWorker.controller) {
-              // New version available — reload to get it
-              console.log('[SW] New version available. Reloading...');
-              window.location.reload();
-            }
-          };
-        };
-      })
-      .catch(err => console.warn('[SW] Registration failed:', err));
-  });
-}
-
 // ── Handle PWA install prompt ─────────────────────────────
 // Store prompt for use in a custom install button if desired
 let deferredInstallPrompt: BeforeInstallPromptEvent | null = null;

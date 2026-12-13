@@ -9,6 +9,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
+      injectRegister: 'auto',
       registerType: 'autoUpdate',
       includeAssets: ['images/logo1.png'], // Removed exact icon requirements to prevent the 'addAll' Cache crash
       manifest: {
