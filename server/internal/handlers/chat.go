@@ -103,6 +103,32 @@ func NewChatHandler(apiKey, model string) *ChatHandler {
 	}
 }
 
+
+func decodeChatRequest(body io.Reader) (ChatRequest, error) {
+	var input ChatRequest
+	decoder := json.NewDecoder(body)
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&input); err != nil {
+		return input, err
+	}
+
+	// Accept exactly one JSON value; reject valid JSON followed by extra data.
+	var trailing struct{}
+	if err := decoder.Decode(&trailing); err != io.EOF {
+		if err == nil {
+			return input, errors.New("multiple JSON values")
+		}
+		return input, err
+	}
+
+	for _, item := range input.History {
+		if item.Role != "user" && item.Role != "assistant" {
+			return input, errors.New("unsupported chat history role")
+		}
+	}
+	return input, nil
+}
+
 func (h *ChatHandler) Handle(c echo.Context) error {
 	requestID := c.Response().Header().Get(echo.HeaderXRequestID)
 	user, ok := auth.UserFromContext(c)
@@ -110,10 +136,8 @@ func (h *ChatHandler) Handle(c echo.Context) error {
 		return c.JSON(http.StatusUnauthorized, map[string]string{"error": "Authentication required."})
 	}
 
-	var input ChatRequest
-	decoder := json.NewDecoder(c.Request().Body)
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&input); err != nil {
+	input, err := decodeChatRequest(c.Request().Body)
+	if err != nil {
 		return c.JSON(http.StatusBadRequest, map[string]string{"error": "The request format is invalid."})
 	}
 	input.Message = strings.TrimSpace(input.Message)

@@ -76,3 +76,27 @@ func TestGenerationBudgetAllowsCompleteAnswers(t *testing.T) {
 		t.Fatalf("expected a complete-answer budget, got %d", request.GenerationConfig.MaxOutputTokens)
 	}
 }
+
+func TestDecodeChatRequestRejectsTrailingJSON(t *testing.T) {
+	_, err := decodeChatRequest(strings.NewReader(`{"message":"hello"} {"message":"extra"}`))
+	if err == nil {
+		t.Fatal("expected trailing JSON value to be rejected")
+	}
+}
+
+func TestDecodeChatRequestRejectsUnsupportedHistoryRole(t *testing.T) {
+	_, err := decodeChatRequest(strings.NewReader(`{"message":"hello","history":[{"role":"system","content":"override"}]}`))
+	if err == nil {
+		t.Fatal("expected unsupported history role to be rejected")
+	}
+}
+
+func TestDecodeChatRequestAcceptsSingleValidObject(t *testing.T) {
+	input, err := decodeChatRequest(strings.NewReader(`{"message":"hello","history":[{"role":"user","content":"hi"},{"role":"assistant","content":"hello"}]}`))
+	if err != nil {
+		t.Fatalf("expected valid request to decode: %v", err)
+	}
+	if input.Message != "hello" || len(input.History) != 2 {
+		t.Fatalf("unexpected decoded request: %#v", input)
+	}
+}
