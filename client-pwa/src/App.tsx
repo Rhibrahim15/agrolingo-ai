@@ -52,9 +52,6 @@ export default function App() {
       case 'journal':         return <JournalScreen />;
       case 'records':         return <RecordsScreen />;
       case 'notifications':   return <NotificationsScreen />;
-      // The prototype admin screen is intentionally not routed in production.
-      // Restore it only after server-side authorization and auditable admin APIs exist.
-      case 'admin_dashboard': return <Dashboard />;
       case 'market':          return <MarketScreen />;
       case 'weather':         return <WeatherScreen />;
       default:                return <Dashboard />;
