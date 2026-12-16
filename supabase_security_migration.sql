@@ -95,9 +95,18 @@ ALTER TABLE public.broadcasts ENABLE ROW LEVEL SECURITY;
 
 -- Remove direct browser-table privileges from anonymous sessions. Authenticated grants
 -- are reintroduced explicitly below; service-role privileges are not changed.
-REVOKE ALL ON public.profiles, public.chat_messages, public.farm_journal,
-  public.crop_progress, public.notification_history, public.market_intelligence,
-  public.broadcasts FROM anon;
+REVOKE ALL PRIVILEGES ON TABLE
+  public.profiles,
+  public.chat_messages,
+  public.farm_journal,
+  public.crop_progress,
+  public.notification_history,
+  public.market_intelligence,
+  public.broadcasts
+FROM anon, authenticated;
+
+-- The least-privilege grants for authenticated users are reintroduced below.
+-- This also removes TRUNCATE, TRIGGER and REFERENCES from browser roles.
 
 -- 3. Replace known broad policies with explicit least-privilege policies.
 DROP POLICY IF EXISTS "profiles_select_own" ON public.profiles;
