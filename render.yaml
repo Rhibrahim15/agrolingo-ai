@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: agrolingo-api
+    runtime: go
+    plan: free
+    rootDir: server
+    buildCommand: go build -o agrolingo-api ./cmd/api
+    startCommand: ./agrolingo-api
+    healthCheckPath: /health
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.8-flash
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: ALLOWED_ORIGINS
+        value: https://agrolingo.vercel.app
+      - key: APP_ENV
+        value: production
