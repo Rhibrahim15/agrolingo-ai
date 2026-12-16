@@ -25,7 +25,7 @@ func main() {
 	geminiKey := requiredEnvironment("GEMINI_API_KEY")
 	supabaseURL := requiredEnvironment("SUPABASE_URL")
 	supabaseAnonKey := requiredEnvironment("SUPABASE_ANON_KEY")
-	model := environment("GEMINI_MODEL", "gemini-2.5-flash")
+	model := environment("GEMINI_MODEL", "gemini-3.8-flash")
 	port := environment("PORT", "8080")
 
 	e := echo.New()
