@@ -77,22 +77,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
     settings:  { ha: 'Saituna', en: 'Settings' },
   };
 
-  // Hidden Admin Trigger Logic
-  const [, setTapCount] = React.useState(0);
   const [langHover, setLangHover] = React.useState(false);
-  const tapTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const handleAdminTap = () => {
-    setTapCount((prev) => {
-      if (prev + 1 >= 5) {
-        setScreen('admin_dashboard');
-        return 0;
-      }
-      return prev + 1;
-    });
-    if (tapTimeoutRef.current) clearTimeout(tapTimeoutRef.current);
-    tapTimeoutRef.current = setTimeout(() => setTapCount(0), 2000);
-  };
 
   // Validate realtime inserts before using notification content in browser APIs.
   function isNotificationInsert(value: unknown): value is { user_id: string; title: string; message: string } {
@@ -146,7 +131,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
         }}
       >
         {/* Wordmark */}
-        <div className="flex items-center gap-2.5 cursor-pointer select-none" onClick={handleAdminTap}>
+        <div className="flex items-center gap-2.5 select-none">
           <div
             style={{
               width: 34,
