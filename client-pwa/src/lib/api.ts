@@ -27,7 +27,7 @@ interface WeatherData {
 }
 
 const apiBaseUrl = (() => {
-  const configured = import.meta.env.VITE_API_BASE_URL || 'https://agrolingo-ai-production.up.railway.app';
+  const configured = import.meta.env.VITE_API_BASE_URL?.trim() || '';
   try {
     const url = new URL(configured);
     const localDevelopmentUrl = import.meta.env.DEV
