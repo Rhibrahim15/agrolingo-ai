@@ -20,7 +20,6 @@ export type Screen =
   | 'records'
   | 'journal'
   | 'notifications'
-  | 'admin_dashboard'
   | 'market'
   | 'weather';
 
