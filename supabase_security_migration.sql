@@ -103,6 +103,8 @@ REVOKE ALL ON public.profiles, public.chat_messages, public.farm_journal,
 DROP POLICY IF EXISTS "profiles_select_own" ON public.profiles;
 DROP POLICY IF EXISTS "profiles_update_own" ON public.profiles;
 DROP POLICY IF EXISTS "profiles_insert_own" ON public.profiles;
+-- Remove the legacy admin policy: there is no client-facing admin profile workflow.
+DROP POLICY IF EXISTS "Admins can do everything on profiles" ON public.profiles;
 CREATE POLICY profiles_select_own ON public.profiles
   FOR SELECT TO authenticated USING (auth.uid() = id);
 CREATE POLICY profiles_update_own ON public.profiles
@@ -223,6 +225,11 @@ ON CONFLICT (id) DO UPDATE SET
   public = EXCLUDED.public,
   file_size_limit = EXCLUDED.file_size_limit,
   allowed_mime_types = EXCLUDED.allowed_mime_types;
+
+-- Remove legacy policies observed in the live project. Leaving permissive policies
+-- in place would combine them with the replacement policies using OR.
+DROP POLICY IF EXISTS "Avatar Management" ON storage.objects;
+DROP POLICY IF EXISTS "Farmers can upload crop scans" ON storage.objects;
 
 DROP POLICY IF EXISTS avatars_public_read ON storage.objects;
 DROP POLICY IF EXISTS avatars_insert_own ON storage.objects;
