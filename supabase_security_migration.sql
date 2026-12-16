@@ -185,6 +185,8 @@ REVOKE INSERT, UPDATE, DELETE ON public.notification_history FROM anon, authenti
 GRANT SELECT, DELETE ON public.notification_history TO authenticated;
 GRANT UPDATE (is_read) ON public.notification_history TO authenticated;
 
+-- No browser-facing admin write workflow is currently supported.
+DROP POLICY IF EXISTS "market_admin_write" ON public.market_intelligence;
 DROP POLICY IF EXISTS "market_read_all" ON public.market_intelligence;
 DROP POLICY IF EXISTS market_read_authenticated ON public.market_intelligence;
 CREATE POLICY market_read_authenticated ON public.market_intelligence
@@ -192,6 +194,7 @@ CREATE POLICY market_read_authenticated ON public.market_intelligence
 REVOKE INSERT, UPDATE, DELETE ON public.market_intelligence FROM anon, authenticated;
 GRANT SELECT ON public.market_intelligence TO authenticated;
 
+DROP POLICY IF EXISTS "broadcasts_admin_all" ON public.broadcasts;
 DROP POLICY IF EXISTS "broadcasts_read_active" ON public.broadcasts;
 CREATE POLICY broadcasts_read_active ON public.broadcasts
   FOR SELECT TO authenticated USING (is_active = true);
